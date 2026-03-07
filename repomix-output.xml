@@ -1,0 +1,3904 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+src/
+  components/
+    BrainDump.tsx
+    DailyRing.tsx
+    Dashboard.tsx
+    Focus.tsx
+    Icons.tsx
+    MorningWelcome.tsx
+    Onboarding.tsx
+    Rewards.tsx
+    Schedule.tsx
+    TaskCard.tsx
+  hooks/
+    useGoogleCalendar.ts
+    useLocalStorage.ts
+    usePomodoro.ts
+    useRewards.ts
+    useStreak.ts
+    useTasks.ts
+    useUserProfile.ts
+  App.tsx
+  constants.ts
+  main.tsx
+  styles.ts
+  types.ts
+  utils.ts
+  vite-env.d.ts
+index.html
+package.json
+README.md
+tsconfig.json
+tsconfig.tsbuildinfo
+vite.config.ts
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="src/components/DailyRing.tsx">
+import { Flame, Trophy } from "lucide-react";
+
+interface DailyRingProps {
+  tasksCompleted: number;
+  taskGoal: number;
+  pomosCompleted: number;
+  pomoGoal: number;
+  dumpsCompleted: number;
+  dumpGoal: number;
+  streak: number;
+  longestStreak: number;
+  isActiveToday: boolean;
+}
+
+export const DailyRing = ({
+  tasksCompleted, taskGoal,
+  pomosCompleted, pomoGoal,
+  dumpsCompleted, dumpGoal,
+  streak, longestStreak, isActiveToday,
+}: DailyRingProps) => {
+  const taskPct = Math.min(tasksCompleted / Math.max(taskGoal, 1), 1);
+  const pomoPct = Math.min(pomosCompleted / Math.max(pomoGoal, 1), 1);
+  const dumpPct = Math.min(dumpsCompleted / Math.max(dumpGoal, 1), 1);
+  const overallPct = Math.round(((taskPct * 0.5) + (pomoPct * 0.3) + (dumpPct * 0.2)) * 100);
+
+  const size = 160;
+  const strokeWidth = 10;
+  const radius = (size - strokeWidth) / 2;
+
+  const outerR = radius;
+  const midR = radius - 14;
+  const innerR = radius - 28;
+  const outerC = 2 * Math.PI * outerR;
+  const midC = 2 * Math.PI * midR;
+  const innerC = 2 * Math.PI * innerR;
+
+  const motivationalText = (() => {
+    if (overallPct === 0) return "Let's get started!";
+    if (overallPct < 25) return "Great start, keep going!";
+    if (overallPct < 50) return "You're building momentum!";
+    if (overallPct < 75) return "Over halfway — crushing it!";
+    if (overallPct < 100) return "Almost there, push through!";
+    return "You did it! Amazing day!";
+  })();
+
+  return (
+    <div className="daily-ring-card">
+      <div className="daily-ring-layout">
+        {/* Ring */}
+        <div className="daily-ring-svg-wrap">
+          <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: "rotate(-90deg)" }}>
+            {/* Track rings */}
+            <circle cx={size / 2} cy={size / 2} r={outerR} fill="none" stroke="var(--border)" strokeWidth={strokeWidth} opacity={0.4} />
+            <circle cx={size / 2} cy={size / 2} r={midR} fill="none" stroke="var(--border)" strokeWidth={strokeWidth - 2} opacity={0.3} />
+            <circle cx={size / 2} cy={size / 2} r={innerR} fill="none" stroke="var(--border)" strokeWidth={strokeWidth - 4} opacity={0.2} />
+
+            {/* Progress arcs */}
+            <circle cx={size / 2} cy={size / 2} r={outerR} fill="none"
+              stroke="var(--accent)" strokeWidth={strokeWidth} strokeLinecap="round"
+              strokeDasharray={outerC} strokeDashoffset={outerC - (outerC * taskPct)}
+              className="daily-ring-arc" />
+            <circle cx={size / 2} cy={size / 2} r={midR} fill="none"
+              stroke="var(--success)" strokeWidth={strokeWidth - 2} strokeLinecap="round"
+              strokeDasharray={midC} strokeDashoffset={midC - (midC * pomoPct)}
+              className="daily-ring-arc" />
+            <circle cx={size / 2} cy={size / 2} r={innerR} fill="none"
+              stroke="var(--warning)" strokeWidth={strokeWidth - 4} strokeLinecap="round"
+              strokeDasharray={innerC} strokeDashoffset={innerC - (innerC * dumpPct)}
+              className="daily-ring-arc" />
+          </svg>
+
+          {/* Center content */}
+          <div className="daily-ring-center">
+            <div className="daily-ring-pct">{overallPct}%</div>
+            <div className="daily-ring-label">today</div>
+          </div>
+        </div>
+
+        {/* Stats + Streak */}
+        <div className="daily-ring-details">
+          <div className="daily-ring-legend">
+            <div className="ring-legend-item">
+              <span className="ring-legend-dot" style={{ background: "var(--accent)" }} />
+              <span className="ring-legend-text">Tasks</span>
+              <span className="ring-legend-value">{tasksCompleted}/{taskGoal}</span>
+            </div>
+            <div className="ring-legend-item">
+              <span className="ring-legend-dot" style={{ background: "var(--success)" }} />
+              <span className="ring-legend-text">Pomos</span>
+              <span className="ring-legend-value">{pomosCompleted}/{pomoGoal}</span>
+            </div>
+            <div className="ring-legend-item">
+              <span className="ring-legend-dot" style={{ background: "var(--warning)" }} />
+              <span className="ring-legend-text">Brain Dump</span>
+              <span className="ring-legend-value">{dumpsCompleted >= dumpGoal ? "✓" : `${dumpsCompleted}/${dumpGoal}`}</span>
+            </div>
+          </div>
+
+          {/* Streak */}
+          <div className="daily-streak-box">
+            <div className="daily-streak-flame">
+              <Flame
+                size={20} strokeWidth={2.2}
+                color={streak > 0 ? "var(--accent)" : "var(--text-3)"}
+                fill={streak > 0 ? "var(--accent)" : "none"}
+                style={{ opacity: streak > 0 ? 1 : 0.4 }}
+              />
+            </div>
+            <div>
+              <div className="daily-streak-count">
+                {streak > 0 ? `${streak} day${streak !== 1 ? "s" : ""}` : "No streak"}
+              </div>
+              <div className="daily-streak-sub">
+                {streak > 0
+                  ? (isActiveToday ? "Streak alive today!" : "Complete a task to keep it!")
+                  : "Complete a task to start"}
+              </div>
+            </div>
+            {longestStreak > 0 && (
+              <div className="daily-streak-best">
+                <Trophy size={11} strokeWidth={2.5} /> {longestStreak}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="daily-ring-motivation">{motivationalText}</div>
+    </div>
+  );
+};
+</file>
+
+<file path="src/components/Icons.tsx">
+import {
+  Flame, Zap, Sparkles, FileText,
+  Smartphone, Cookie, Tv, Gamepad2, Footprints, Moon, Pizza, Film,
+  Gift, Star, Anchor,
+} from "lucide-react";
+import type { Priority } from "../types";
+import { PRI } from "../constants";
+
+/* ── Logo ─────────────────────────────────────────────────────────────────
+   Negative-space concept: a horizontal "tether line" slices through the word
+   at the crossbar height of both t's, like an ocean horizon.                */
+
+export const TetherLogo = () => (
+  <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
+    <span className="tether-logo-text">tether</span>
+    <div className="tether-logo-line" />
+    <div className="tether-logo-thread" />
+  </div>
+);
+
+/* ── Reward Icon Mapper ───────────────────────────────────────────────── */
+
+const ICON_MAP: Record<string, React.ComponentType<any>> = {
+  smartphone: Smartphone, cookie: Cookie, tv: Tv, gamepad: Gamepad2,
+  footprints: Footprints, moon: Moon, pizza: Pizza, film: Film,
+  gift: Gift, star: Star, anchor: Anchor, sparkles: Sparkles,
+};
+
+export const RIcon = ({ name, size = 20 }: { name: string; size?: number }) => {
+  const C = ICON_MAP[name] || Gift;
+  return <C size={size} />;
+};
+
+/* ── Priority Icon ────────────────────────────────────────────────────── */
+
+export const PIco = ({ p, size = 14 }: { p: Priority; size?: number }) => {
+  const c = PRI[p].color;
+  if (p === "big")    return <Flame    size={size} color={c} strokeWidth={2.2} />;
+  if (p === "medium") return <Zap      size={size} color={c} strokeWidth={2.2} />;
+  if (p === "small")  return <Sparkles size={size} color={c} strokeWidth={2.2} />;
+  return <FileText size={size} color={c} strokeWidth={2.2} />;
+};
+</file>
+
+<file path="src/components/Onboarding.tsx">
+import { useState } from "react";
+import {
+  ArrowRight, ArrowLeft, Brain, CalendarDays, Timer, Trophy,
+  Star, Check, Sparkles, Target, ListChecks, Clock,
+} from "lucide-react";
+import type { Goal } from "../types";
+import { TetherLogo } from "./Icons";
+
+interface OnboardingProps {
+  name: string;
+  goals: Goal[];
+  onSetName: (name: string) => void;
+  onSetGoals: (goals: Goal[]) => void;
+  onComplete: () => void;
+}
+
+const GOALS: { id: Goal; label: string; desc: string; icon: React.ReactNode }[] = [
+  { id: "time-management",  label: "Time Management",  desc: "Structure your day with time blocks", icon: <Clock size={18} strokeWidth={2} /> },
+  { id: "productivity",     label: "Productivity",     desc: "Get more done with less overwhelm",  icon: <Target size={18} strokeWidth={2} /> },
+  { id: "focus",            label: "Staying Focused",  desc: "Work in bursts with the Pomodoro method", icon: <Timer size={18} strokeWidth={2} /> },
+  { id: "organization",     label: "Organization",     desc: "Brain dump and prioritize what matters", icon: <ListChecks size={18} strokeWidth={2} /> },
+  { id: "motivation",       label: "Motivation",       desc: "Earn points and rewards as you go",  icon: <Trophy size={18} strokeWidth={2} /> },
+  { id: "stress-reduction", label: "Reducing Overwhelm", desc: "Break big tasks into small steps", icon: <Sparkles size={18} strokeWidth={2} /> },
+];
+
+const TOUR_SLIDES = [
+  {
+    icon: <Brain size={32} strokeWidth={1.8} />,
+    iconBg: "#F1EEFF",
+    iconColor: "#7C5CE6",
+    title: "Brain Dump",
+    desc: "Feeling overwhelmed? Dump everything on your mind, then pick 1 Big, 3 Medium, and 5 Small tasks to focus on. Getting it out of your head is the first step.",
+    tip: "You can brain dump as many times a day as you need.",
+  },
+  {
+    icon: <CalendarDays size={32} strokeWidth={1.8} />,
+    iconBg: "var(--accent-bg)",
+    iconColor: "var(--accent)",
+    title: "Time Blocking",
+    desc: "Schedule specific tasks into your day with color-coded blocks. Connect your Google Calendar to see meetings alongside your plan — no double booking.",
+    tip: "Tap any unscheduled task to drop it into a time slot.",
+  },
+  {
+    icon: <Timer size={32} strokeWidth={1.8} />,
+    iconBg: "var(--accent-bg)",
+    iconColor: "var(--accent)",
+    title: "Focus Sessions",
+    desc: "Pick a task and work in 25-minute Pomodoro bursts with built-in breaks. Not ready for 25 minutes? The \"Just 5 minutes\" button gets you started with zero pressure.",
+    tip: "Break tasks into steps right on the focus screen.",
+  },
+  {
+    icon: <Trophy size={32} strokeWidth={1.8} />,
+    iconBg: "var(--warning-bg)",
+    iconColor: "var(--warning)",
+    title: "Points & Rewards",
+    desc: "Every task you complete and every Pomodoro you finish earns points. Spend them on rewards you set yourself — a snack, a gaming session, whatever motivates you.",
+    tip: "You can create custom rewards and set their point cost.",
+  },
+];
+
+export const Onboarding = ({ name, goals, onSetName, onSetGoals, onComplete }: OnboardingProps) => {
+  const [step, setStep] = useState(0);
+  const [localName, setLocalName] = useState(name);
+  const [localGoals, setLocalGoals] = useState<Set<Goal>>(new Set(goals));
+
+  // Steps: 0=welcome, 1=name, 2=goals, 3-6=tour slides, 7=done
+  const totalSteps = 8;
+  const tourIndex = step - 3; // Which tour slide we're on
+
+  const next = () => {
+    if (step === 1) onSetName(localName.trim());
+    if (step === 2) onSetGoals(Array.from(localGoals));
+    if (step === totalSteps - 1) {
+      onComplete();
+      return;
+    }
+    setStep(s => s + 1);
+  };
+
+  const back = () => setStep(s => Math.max(0, s - 1));
+
+  const toggleGoal = (id: Goal) => {
+    setLocalGoals(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const canNext = (() => {
+    if (step === 1) return localName.trim().length > 0;
+    if (step === 2) return localGoals.size > 0;
+    return true;
+  })();
+
+  return (
+    <div className="onboard-overlay">
+      <div className="onboard-container">
+        {/* Progress dots */}
+        {step > 0 && step < totalSteps - 1 && (
+          <div className="onboard-dots">
+            {Array.from({ length: totalSteps - 2 }).map((_, i) => (
+              <div key={i} className={`onboard-dot ${i < step ? "filled" : ""} ${i === step - 1 ? "active" : ""}`} />
+            ))}
+          </div>
+        )}
+
+        {/* Step 0: Welcome */}
+        {step === 0 && (
+          <div className="onboard-step onboard-welcome">
+            <div className="onboard-logo-wrap">
+              <TetherLogo />
+            </div>
+            <div className="onboard-hero-text">Stay tethered to what matters</div>
+            <div className="onboard-sub-text">
+              A calming productivity companion designed for how your brain actually works.
+              Let's set things up in under a minute.
+            </div>
+            <button className="onboard-btn-primary" onClick={next}>
+              Get Started <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
+
+        {/* Step 1: Name */}
+        {step === 1 && (
+          <div className="onboard-step">
+            <div className="onboard-step-icon" style={{ background: "var(--accent-bg)", color: "var(--accent)" }}>
+              <Sparkles size={24} strokeWidth={2} />
+            </div>
+            <div className="onboard-title">What should we call you?</div>
+            <div className="onboard-desc">We'll use this to personalize your experience.</div>
+            <input
+              className="onboard-name-input"
+              placeholder="Your first name"
+              value={localName}
+              onChange={e => setLocalName(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter" && canNext) next(); }}
+              autoFocus
+            />
+          </div>
+        )}
+
+        {/* Step 2: Goals */}
+        {step === 2 && (
+          <div className="onboard-step">
+            <div className="onboard-step-icon" style={{ background: "#F1EEFF", color: "#7C5CE6" }}>
+              <Target size={24} strokeWidth={2} />
+            </div>
+            <div className="onboard-title">What do you need help with?</div>
+            <div className="onboard-desc">Pick as many as apply — we'll tailor the experience.</div>
+            <div className="onboard-goals">
+              {GOALS.map(g => {
+                const selected = localGoals.has(g.id);
+                return (
+                  <button key={g.id} className={`onboard-goal ${selected ? "selected" : ""}`} onClick={() => toggleGoal(g.id)}>
+                    <div className="onboard-goal-icon">{g.icon}</div>
+                    <div className="onboard-goal-info">
+                      <div className="onboard-goal-label">{g.label}</div>
+                      <div className="onboard-goal-desc">{g.desc}</div>
+                    </div>
+                    {selected && <div className="onboard-goal-check"><Check size={14} strokeWidth={3} /></div>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Steps 3–6: Feature Tour */}
+        {step >= 3 && step <= 6 && (
+          <div className="onboard-step">
+            <div className="onboard-tour-badge">Feature Tour · {tourIndex + 1} of {TOUR_SLIDES.length}</div>
+            <div className="onboard-step-icon" style={{ background: TOUR_SLIDES[tourIndex].iconBg, color: TOUR_SLIDES[tourIndex].iconColor }}>
+              {TOUR_SLIDES[tourIndex].icon}
+            </div>
+            <div className="onboard-title">{TOUR_SLIDES[tourIndex].title}</div>
+            <div className="onboard-desc">{TOUR_SLIDES[tourIndex].desc}</div>
+            <div className="onboard-tip">
+              <Star size={12} strokeWidth={2.5} color="var(--warning)" />
+              <span>{TOUR_SLIDES[tourIndex].tip}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Step 7: Complete */}
+        {step === totalSteps - 1 && (
+          <div className="onboard-step onboard-complete">
+            <div className="onboard-complete-icon">
+              <Check size={32} strokeWidth={2.5} />
+            </div>
+            <div className="onboard-title">You're all set{localName.trim() ? `, ${localName.trim()}` : ""}!</div>
+            <div className="onboard-desc">
+              Your space is ready. Remember — you don't have to do everything.
+              Just start with one small thing, and the rest will follow.
+            </div>
+          </div>
+        )}
+
+        {/* Navigation */}
+        {step > 0 && (
+          <div className="onboard-nav">
+            {step > 1 && step < totalSteps - 1 && (
+              <button className="onboard-btn-ghost" onClick={back}>
+                <ArrowLeft size={14} /> Back
+              </button>
+            )}
+            {step === 1 && <div />}
+            <button
+              className={step === totalSteps - 1 ? "onboard-btn-primary onboard-btn-final" : "onboard-btn-primary"}
+              onClick={next}
+              disabled={!canNext}
+              style={!canNext ? { opacity: 0.4, cursor: "not-allowed" } : {}}
+            >
+              {step === totalSteps - 1
+                ? <><Sparkles size={16} /> Let's go!</>
+                : step === totalSteps - 2
+                  ? <>Finish <Check size={16} /></>
+                  : <>Next <ArrowRight size={16} /></>
+              }
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+</file>
+
+<file path="src/components/Rewards.tsx">
+import { Star, Plus, Check, Pencil, Trash2 } from "lucide-react";
+import type { Reward } from "../types";
+import { RIcon } from "./Icons";
+
+interface RewardsProps {
+  availablePoints: number;
+  totalPoints: number;
+  spentPoints: number;
+  rewards: Reward[];
+  editingId: string | null;
+  editCost: number;
+  setEditCost: (n: number) => void;
+  showForm: boolean;
+  setShowForm: (b: boolean) => void;
+  newName: string;
+  setNewName: (s: string) => void;
+  newCost: number;
+  setNewCost: (n: number) => void;
+  newIcon: string;
+  setNewIcon: (s: string) => void;
+  claim: (id: string) => void;
+  resetClaim: (id: string) => void;
+  remove: (id: string) => void;
+  startEdit: (r: Reward) => void;
+  saveEdit: () => void;
+  addCustom: () => void;
+}
+
+const ICON_OPTS = ["smartphone", "cookie", "tv", "gamepad", "footprints", "moon", "pizza", "film", "gift", "anchor", "star", "sparkles"];
+
+export const Rewards = ({
+  availablePoints, totalPoints, spentPoints, rewards,
+  editingId, editCost, setEditCost,
+  showForm, setShowForm, newName, setNewName, newCost, setNewCost, newIcon, setNewIcon,
+  claim, resetClaim, remove, startEdit, saveEdit, addCustom,
+}: RewardsProps) => (
+  <div>
+    {/* Points Banner */}
+    <div className="card" style={{ background: "linear-gradient(135deg, var(--accent-bg), #DCF0FF)", border: "1.5px solid var(--accent)", marginBottom: 20 }}>
+      <div style={{ textAlign: "center" }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: "var(--accent)", textTransform: "uppercase", letterSpacing: 0.5, display: "flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+          <Star size={14} strokeWidth={2.5} /> Available Points
+        </div>
+        <div style={{ fontSize: 40, fontWeight: 800, color: "var(--accent)", letterSpacing: -1, lineHeight: 1.2, marginTop: 4 }}>{availablePoints}</div>
+        <div style={{ fontSize: 12, color: "var(--text-2)", marginTop: 4 }}>{totalPoints} earned · {spentPoints} spent</div>
+      </div>
+    </div>
+
+    {/* Header */}
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+      <div className="section-title" style={{ margin: 0 }}>Rewards</div>
+      <button className="btn btn-primary btn-sm" onClick={() => setShowForm(true)}><Plus size={14} /> Custom</button>
+    </div>
+
+    {/* Reward Cards */}
+    {rewards.map(r => {
+      const isEdit = editingId === r.id;
+      return (
+        <div className="reward-card" key={r.id}>
+          <div className="reward-icon-box"><RIcon name={r.icon} size={22} /></div>
+          <div className="reward-info">
+            <div className="reward-name">{r.name}</div>
+            {isEdit ? (
+              <div className="reward-edit-cost">
+                <Star size={11} strokeWidth={2.5} color="var(--text-3)" />
+                <input type="number" value={editCost} onChange={e => setEditCost(Number(e.target.value))} min={5} step={5} onKeyDown={e => { if (e.key === "Enter") saveEdit(); }} />
+                <button onClick={saveEdit}>Save</button>
+              </div>
+            ) : (
+              <div className="reward-cost"><Star size={11} strokeWidth={2.5} /> {r.cost} points</div>
+            )}
+          </div>
+          <div className="reward-actions">
+            {r.claimed ? (
+              <button className="claim-btn claimed" onClick={() => resetClaim(r.id)}><Check size={13} strokeWidth={2.5} /> Claimed</button>
+            ) : availablePoints >= r.cost ? (
+              <button className="claim-btn available" onClick={() => claim(r.id)}>Claim</button>
+            ) : (
+              <button className="claim-btn locked" disabled>{r.cost - availablePoints} more</button>
+            )}
+            <button className="reward-action-btn" onClick={() => isEdit ? saveEdit() : startEdit(r)} title="Edit cost"><Pencil size={13} /></button>
+            <button className="reward-action-btn del" onClick={() => remove(r.id)} title="Remove"><Trash2 size={13} /></button>
+          </div>
+        </div>
+      );
+    })}
+
+    {/* Add Custom Modal */}
+    {showForm && (
+      <div className="modal-overlay" onClick={() => setShowForm(false)}>
+        <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+          <div className="modal-title">Add Custom Reward</div>
+          <div className="form-group"><label className="form-label">Name</label><input value={newName} onChange={e => setNewName(e.target.value)} placeholder="What motivates you?" /></div>
+          <div className="form-group"><label className="form-label">Icon</label>
+            <div className="icon-picker">
+              {ICON_OPTS.map(ico => <button key={ico} className={`icon-pick-btn ${newIcon === ico ? "selected" : ""}`} onClick={() => setNewIcon(ico)}><RIcon name={ico} size={18} /></button>)}
+            </div>
+          </div>
+          <div className="form-group"><label className="form-label">Cost (points)</label><input type="number" value={newCost} onChange={e => setNewCost(Number(e.target.value))} min={5} step={5} /></div>
+          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+            <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowForm(false)}>Cancel</button>
+            <button className="btn btn-primary" style={{ flex: 1 }} onClick={addCustom}>Add Reward</button>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+);
+</file>
+
+<file path="src/components/Schedule.tsx">
+import { useState } from "react";
+import {
+  Plus, X, Clock, CalendarDays, ListChecks,
+  RefreshCw, LogOut, Loader2, CalendarCheck,
+} from "lucide-react";
+import type { Task, TimeBlock, CalendarEvent } from "../types";
+import { CATEGORIES } from "../constants";
+import { uid } from "../utils";
+import { PIco } from "./Icons";
+
+interface ScheduleProps {
+  activeTasks: Task[];
+  tasks: Task[];
+  timeBlocks: TimeBlock[];
+  setTimeBlocks: React.Dispatch<React.SetStateAction<TimeBlock[]>>;
+  unscheduledTasks: Task[];
+  sortedBlocks: TimeBlock[];
+  // Google Calendar
+  calendarEvents: CalendarEvent[];
+  allDayEvents: CalendarEvent[];
+  calConnected: boolean;
+  calLoading: boolean;
+  calError: string | null;
+  calAvailable: boolean;
+  calConnect: () => void;
+  calDisconnect: () => void;
+  calRefresh: () => void;
+  calMissingConfig: boolean;
+}
+
+const GCAL_COLOR = "#4285F4";
+const GCAL_BG = "#E8F0FE";
+
+export const Schedule = ({
+  activeTasks, tasks, timeBlocks, setTimeBlocks, unscheduledTasks, sortedBlocks,
+  calendarEvents, allDayEvents, calConnected, calLoading, calError, calAvailable,
+  calConnect, calDisconnect, calRefresh, calMissingConfig,
+}: ScheduleProps) => {
+  const [showForm, setShowForm]       = useState(false);
+  const [label, setLabel]             = useState("");
+  const [startTime, setStartTime]     = useState("09:00");
+  const [duration, setDuration]       = useState(30);
+  const [category, setCategory]       = useState("work");
+  const [linkedTaskId, setLinkedTask] = useState("");
+
+  const hours = Array.from({ length: 16 }, (_, i) => i + 6);
+
+  const openBlank = () => {
+    setLinkedTask(""); setLabel(""); setCategory("work"); setDuration(30);
+    setShowForm(true);
+  };
+
+  const openFromTask = (task: Task) => {
+    setLinkedTask(task.id);
+    setLabel(task.text);
+    setCategory(task.category);
+    setDuration(task.priority === "big" ? 60 : task.priority === "medium" ? 45 : 25);
+    setShowForm(true);
+  };
+
+  const addBlock = () => {
+    const parts = startTime.split(":");
+    const h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    setTimeBlocks(prev => [...prev, {
+      id: uid(), taskId: linkedTaskId || undefined,
+      label: label || "Untitled Block",
+      startHour: h, startMin: m, durationMin: duration, category,
+    }]);
+    setShowForm(false); setLabel(""); setLinkedTask("");
+  };
+
+  const removeBlock = (id: string) => setTimeBlocks(p => p.filter(b => b.id !== id));
+
+  const linkedTask = linkedTaskId ? tasks.find(t => t.id === linkedTaskId) : null;
+
+  return (
+    <div>
+      {/* Header Row */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+        <div className="section-title" style={{ margin: 0 }}>Today's Schedule</div>
+        <div style={{ display: "flex", gap: 6 }}>
+          {calConnected && (
+            <button className="btn btn-sm btn-secondary" onClick={calRefresh} disabled={calLoading} title="Refresh calendar">
+              {calLoading ? <Loader2 size={13} className="gcal-spin" /> : <RefreshCw size={13} />}
+            </button>
+          )}
+          <button className="btn btn-primary btn-sm" onClick={openBlank}><Plus size={14} /> Block</button>
+        </div>
+      </div>
+
+      {/* Google Calendar Connect Banner */}
+      {calAvailable && !calConnected && (
+        <button className="gcal-connect-btn" onClick={calConnect}>
+          <CalendarCheck size={16} strokeWidth={2} />
+          <div>
+            <div className="gcal-connect-title">Connect Google Calendar</div>
+            <div className="gcal-connect-desc">See today's events alongside your time blocks</div>
+          </div>
+        </button>
+      )}
+
+      {/* Missing config hint — only shows when GIS script loaded but no client ID */}
+      {calMissingConfig && (
+        <div style={{ padding: "10px 14px", background: "var(--warning-bg)", borderRadius: 10, marginBottom: 12, fontSize: 12, color: "var(--warning)", lineHeight: 1.5 }}>
+          <strong>Google Calendar setup needed:</strong> Create a <code style={{ fontSize: 11 }}>.env</code> file with your <code style={{ fontSize: 11 }}>VITE_GOOGLE_CLIENT_ID</code> and restart the dev server. See the README for step-by-step instructions.
+        </div>
+      )}
+
+      {/* Connected indicator */}
+      {calConnected && (
+        <div className="gcal-connected-bar">
+          <CalendarCheck size={13} color={GCAL_COLOR} />
+          <span>Google Calendar synced</span>
+          <button className="btn-ghost" onClick={calDisconnect} style={{ marginLeft: "auto", fontSize: 11 }}>
+            <LogOut size={12} /> Disconnect
+          </button>
+        </div>
+      )}
+
+      {/* Calendar error */}
+      {calError && <div className="gcal-error">{calError}</div>}
+
+      {/* All-day Events Banner */}
+      {allDayEvents.length > 0 && (
+        <div className="gcal-allday-bar">
+          <span className="gcal-allday-label">All Day</span>
+          {allDayEvents.map(ev => (
+            <span key={ev.id} className="gcal-allday-chip" style={{ borderColor: ev.color || GCAL_COLOR }}>
+              {ev.title}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Unscheduled Tasks Tray */}
+      {unscheduledTasks.length > 0 && (
+        <div className="unsched-tray">
+          <div className="unsched-header">
+            <div className="unsched-title">
+              <ListChecks size={14} strokeWidth={2.2} /> Unscheduled Tasks
+              <span className="unsched-count">{unscheduledTasks.length}</span>
+            </div>
+          </div>
+          <div className="unsched-scroll">
+            {unscheduledTasks.map(task => {
+              const cat = CATEGORIES[task.category] || CATEGORIES.work;
+              return (
+                <div key={task.id} className="unsched-card" onClick={() => openFromTask(task)}>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+                    <PIco p={task.priority} size={14} />
+                    <div className="unsched-card-text">{task.text}</div>
+                  </div>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <span className="badge" style={{ background: cat.bg, color: cat.color, fontSize: 10, padding: "1px 6px" }}>{cat.label}</span>
+                  </div>
+                  <div className="unsched-card-action"><Clock size={12} /> Tap to schedule</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Category Legend + GCal indicator */}
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+        {calConnected && (
+          <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: GCAL_COLOR, fontWeight: 600 }}>
+            <span className="category-dot" style={{ background: GCAL_COLOR }} />GCal
+          </span>
+        )}
+        {Object.entries(CATEGORIES).map(([key, cat]) => (
+          <span key={key} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--text-2)" }}>
+            <span className="category-dot" style={{ background: cat.color }} />{cat.label}
+          </span>
+        ))}
+      </div>
+
+      {/* Hour Grid */}
+      <div style={{ background: "var(--surface)", borderRadius: "var(--radius)", border: "1px solid var(--border)", padding: "0 12px" }}>
+        {hours.map(hour => {
+          const blocksHere = sortedBlocks.filter(b => {
+            const s = b.startHour * 60 + b.startMin;
+            return s < (hour + 1) * 60 && s + b.durationMin > hour * 60;
+          });
+          const calHere = calendarEvents.filter(ev => {
+            const s = ev.startHour * 60 + ev.startMin;
+            return s < (hour + 1) * 60 && s + ev.durationMin > hour * 60;
+          });
+
+          return (
+            <div className="hour-row" key={hour}>
+              <div className="hour-label">
+                {hour === 0 ? "12 AM" : hour < 12 ? `${hour} AM` : hour === 12 ? "12 PM" : `${hour - 12} PM`}
+              </div>
+              <div className="hour-content">
+                {/* Tether blocks — left side when GCal connected */}
+                {blocksHere.map(block => {
+                  const cat = CATEGORIES[block.category] || CATEGORIES.work;
+                  const bsm = block.startHour * 60 + block.startMin;
+                  const top = Math.max(0, bsm - hour * 60);
+                  if (block.startHour !== hour && !(block.startHour < hour && bsm + block.durationMin > hour * 60)) return null;
+                  return (
+                    <div key={block.id} className="block-chip" style={{
+                      top: top * (48 / 60),
+                      height: Math.max(24, (block.durationMin * 48) / 60),
+                      background: cat.bg, color: cat.color,
+                      borderLeft: `3px solid ${cat.color}`,
+                      right: calConnected ? "45%" : "8px",
+                    }}>
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{block.label}</span>
+                      <button className="remove-block" onClick={() => removeBlock(block.id)} style={{ color: cat.color }}><X size={13} /></button>
+                    </div>
+                  );
+                })}
+
+                {/* Google Calendar events — right side */}
+                {calHere.map(ev => {
+                  const esm = ev.startHour * 60 + ev.startMin;
+                  const top = Math.max(0, esm - hour * 60);
+                  if (ev.startHour !== hour && !(ev.startHour < hour && esm + ev.durationMin > hour * 60)) return null;
+                  const evColor = ev.color || GCAL_COLOR;
+                  return (
+                    <div key={ev.id} className="block-chip gcal-event-chip" style={{
+                      top: top * (48 / 60),
+                      height: Math.max(24, (ev.durationMin * 48) / 60),
+                      background: GCAL_BG,
+                      color: evColor,
+                      borderLeft: `3px solid ${evColor}`,
+                      left: "58%",
+                      right: "0",
+                    }}>
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{ev.title}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Block Form Modal */}
+      {showForm && (
+        <div className="modal-overlay" onClick={() => setShowForm(false)}>
+          <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+            <div className="modal-title">{linkedTaskId ? "Schedule Task" : "New Time Block"}</div>
+
+            {linkedTask && (
+              <div style={{ background: (CATEGORIES[linkedTask.category] || CATEGORIES.work).bg, border: `1.5px solid ${(CATEGORIES[linkedTask.category] || CATEGORIES.work).color}30`, borderRadius: 12, padding: "10px 14px", marginBottom: 14, display: "flex", alignItems: "center", gap: 10 }}>
+                <PIco p={linkedTask.priority} size={16} />
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600 }}>{linkedTask.text}</div>
+                  <div style={{ fontSize: 11, color: (CATEGORIES[linkedTask.category] || CATEGORIES.work).color, fontWeight: 500, marginTop: 2 }}>
+                    {(CATEGORIES[linkedTask.category] || CATEGORIES.work).label}
+                  </div>
+                </div>
+                <button className="btn-ghost" onClick={() => { setLinkedTask(""); setLabel(""); setCategory("work"); }} style={{ padding: 4 }}><X size={14} /></button>
+              </div>
+            )}
+
+            {!linkedTaskId && (
+              <>
+                <div className="form-group"><label className="form-label">Label</label><input value={label} onChange={e => setLabel(e.target.value)} placeholder="What are you doing?" /></div>
+                <div className="form-group"><label className="form-label">Link to Task (optional)</label>
+                  <select value={linkedTaskId} onChange={e => {
+                    setLinkedTask(e.target.value);
+                    const t = tasks.find(x => x.id === e.target.value);
+                    if (t) { setLabel(t.text); setCategory(t.category); setDuration(t.priority === "big" ? 60 : t.priority === "medium" ? 45 : 25); }
+                  }}>
+                    <option value="">None</option>
+                    {activeTasks.map(t => <option key={t.id} value={t.id}>{t.text}</option>)}
+                  </select>
+                </div>
+              </>
+            )}
+
+            <div className="form-row">
+              <div className="form-group" style={{ flex: 1 }}><label className="form-label">Start Time</label><input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} /></div>
+              <div className="form-group" style={{ flex: 1 }}><label className="form-label">Duration</label>
+                <select value={duration} onChange={e => setDuration(Number(e.target.value))}>{[15, 25, 30, 45, 60, 90, 120].map(d => <option key={d} value={d}>{d} min</option>)}</select>
+              </div>
+            </div>
+
+            {!linkedTaskId && (
+              <div className="form-group"><label className="form-label">Category</label>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {Object.entries(CATEGORIES).map(([key, cat]) => (
+                    <button key={key} className="btn btn-sm" style={{ background: category === key ? cat.color : cat.bg, color: category === key ? "white" : cat.color, border: `1.5px solid ${cat.color}` }} onClick={() => setCategory(key)}>{cat.label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowForm(false)}>Cancel</button>
+              <button className="btn btn-primary" style={{ flex: 1 }} onClick={addBlock}><CalendarDays size={14} /> {linkedTaskId ? "Schedule" : "Add Block"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+</file>
+
+<file path="src/hooks/useGoogleCalendar.ts">
+import { useState, useCallback, useEffect, useRef } from "react";
+import type { CalendarEvent } from "../types";
+
+/*
+  Google Calendar integration using Google Identity Services (GIS)
+  for the OAuth token and a direct REST call to Calendar API v3.
+
+  The access token is persisted to localStorage so calendar data
+  survives page refreshes. On load, if a saved token exists, events
+  are automatically fetched. If the token has expired (401), it's
+  cleared and the user is prompted to reconnect.
+
+  Requires:
+  - VITE_GOOGLE_CLIENT_ID in your .env file
+  - Google Identity Services script in index.html
+  - Calendar API enabled in Google Cloud Console
+*/
+
+// GIS types (loaded via <script> in index.html)
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        oauth2: {
+          initTokenClient: (config: {
+            client_id: string;
+            scope: string;
+            callback: (resp: { access_token?: string; error?: string }) => void;
+          }) => { requestAccessToken: () => void };
+        };
+      };
+    };
+  }
+}
+
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+const SCOPES = "https://www.googleapis.com/auth/calendar.readonly";
+const TOKEN_KEY = "tether:gcalToken";
+
+function loadToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Storage unavailable
+  }
+}
+
+export function useGoogleCalendar() {
+  const [events, setEvents]       = useState<CalendarEvent[]>([]);
+  const [allDay, setAllDay]       = useState<CalendarEvent[]>([]);
+  const [connected, setConnected] = useState(false);
+  const [loading, setLoading]     = useState(false);
+  const [error, setError]         = useState<string | null>(null);
+  const [available, setAvailable] = useState(false);
+  const tokenRef = useRef<string | null>(loadToken());
+
+  // ── Check for GIS script readiness ──
+  useEffect(() => {
+    if (!CLIENT_ID) return;
+
+    if (window.google?.accounts?.oauth2) {
+      setAvailable(true);
+      return;
+    }
+
+    let attempts = 0;
+    const interval = window.setInterval(() => {
+      attempts++;
+      if (window.google?.accounts?.oauth2) {
+        setAvailable(true);
+        clearInterval(interval);
+      } else if (attempts > 50) {
+        clearInterval(interval);
+      }
+    }, 200);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // ── Fetch today's events from the Calendar API ──
+  const fetchEvents = useCallback(async (token: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+
+      const params = new URLSearchParams({
+        timeMin: startOfDay.toISOString(),
+        timeMax: endOfDay.toISOString(),
+        singleEvents: "true",
+        orderBy: "startTime",
+        maxResults: "50",
+      });
+
+      const res = await fetch(
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events?${params}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (!res.ok) {
+        if (res.status === 401) {
+          // Token expired — clear it and prompt reconnection
+          tokenRef.current = null;
+          saveToken(null);
+          setConnected(false);
+          throw new Error("Session expired — please reconnect");
+        }
+        throw new Error(`Calendar API error: ${res.status}`);
+      }
+
+      const data = await res.json();
+      const items: any[] = data.items || [];
+
+      const timed: CalendarEvent[] = [];
+      const allDayList: CalendarEvent[] = [];
+
+      for (const item of items) {
+        if (!item.start) continue;
+
+        if (item.start.date) {
+          allDayList.push({
+            id: item.id,
+            title: item.summary || "(No title)",
+            startHour: 0, startMin: 0, durationMin: 0,
+            isAllDay: true,
+            color: item.colorId ? getEventColor(item.colorId) : undefined,
+          });
+          continue;
+        }
+
+        const start = new Date(item.start.dateTime);
+        const end = new Date(item.end?.dateTime || item.start.dateTime);
+        const durMin = Math.max(15, Math.round((end.getTime() - start.getTime()) / 60000));
+
+        timed.push({
+          id: item.id,
+          title: item.summary || "(No title)",
+          startHour: start.getHours(),
+          startMin: start.getMinutes(),
+          durationMin: durMin,
+          isAllDay: false,
+          color: item.colorId ? getEventColor(item.colorId) : undefined,
+        });
+      }
+
+      setEvents(timed);
+      setAllDay(allDayList);
+      setConnected(true);
+    } catch (err: any) {
+      setError(err.message || "Failed to fetch events");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // ── Auto-reconnect: if we have a saved token, fetch events on mount ──
+  const hasAttemptedReconnect = useRef(false);
+  useEffect(() => {
+    if (hasAttemptedReconnect.current) return;
+    hasAttemptedReconnect.current = true;
+
+    const savedToken = loadToken();
+    if (savedToken) {
+      tokenRef.current = savedToken;
+      fetchEvents(savedToken);
+    }
+  }, [fetchEvents]);
+
+  // ── Trigger OAuth sign-in flow ──
+  const connect = useCallback(() => {
+    if (!window.google?.accounts?.oauth2 || !CLIENT_ID) {
+      setError("Google API not loaded. Check your Client ID and script tag.");
+      return;
+    }
+
+    const client = window.google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: SCOPES,
+      callback: (resp) => {
+        if (resp.error || !resp.access_token) {
+          setError("Sign-in cancelled or failed");
+          return;
+        }
+        tokenRef.current = resp.access_token;
+        saveToken(resp.access_token);
+        setConnected(true);
+        setError(null);
+        fetchEvents(resp.access_token);
+      },
+    });
+
+    client.requestAccessToken();
+  }, [fetchEvents]);
+
+  // ── Disconnect / clear state ──
+  const disconnect = useCallback(() => {
+    tokenRef.current = null;
+    saveToken(null);
+    setConnected(false);
+    setEvents([]);
+    setAllDay([]);
+    setError(null);
+  }, []);
+
+  // ── Refresh events (reuse existing token) ──
+  const refresh = useCallback(() => {
+    if (tokenRef.current) {
+      fetchEvents(tokenRef.current);
+    }
+  }, [fetchEvents]);
+
+  return {
+    events,
+    allDayEvents: allDay,
+    connected,
+    loading,
+    error,
+    available,
+    missingConfig: !CLIENT_ID,
+    connect,
+    disconnect,
+    refresh,
+  };
+}
+
+/** Map Google Calendar colorId to a hex color */
+function getEventColor(colorId: string): string {
+  const colors: Record<string, string> = {
+    "1":  "#7986CB", // Lavender
+    "2":  "#33B679", // Sage
+    "3":  "#8E24AA", // Grape
+    "4":  "#E67C73", // Flamingo
+    "5":  "#F6BF26", // Banana
+    "6":  "#F4511E", // Tangerine
+    "7":  "#039BE5", // Peacock
+    "8":  "#616161", // Graphite
+    "9":  "#3F51B5", // Blueberry
+    "10": "#0B8043", // Basil
+    "11": "#D50000", // Tomato
+  };
+  return colors[colorId] || "#039BE5";
+}
+</file>
+
+<file path="src/hooks/useRewards.ts">
+import { useState } from "react";
+import type { Reward } from "../types";
+import { DEFAULT_REWARDS } from "../constants";
+import { uid } from "../utils";
+import { useLocalStorage } from "./useLocalStorage";
+
+export function useRewards(availablePoints: number) {
+  const [rewards, setRewards]   = useLocalStorage<Reward[]>("tether:rewards", DEFAULT_REWARDS);
+  const [spentPoints, setSpent] = useLocalStorage<number>("tether:spentPoints", 0);
+
+  // Editing state (ephemeral — no need to persist)
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editCost, setEditCost]   = useState(0);
+
+  // New reward form (ephemeral)
+  const [showForm, setShowForm] = useState(false);
+  const [newName, setNewName]   = useState("");
+  const [newCost, setNewCost]   = useState(50);
+  const [newIcon, setNewIcon]   = useState("gift");
+
+  const claim = (id: string) => {
+    const r = rewards.find(x => x.id === id);
+    if (!r || r.claimed || availablePoints < r.cost) return;
+    setSpent(s => s + r.cost);
+    setRewards(p => p.map(x => x.id === id ? { ...x, claimed: true } : x));
+  };
+
+  const resetClaim = (id: string) =>
+    setRewards(p => p.map(r => r.id === id ? { ...r, claimed: false } : r));
+
+  const remove = (id: string) =>
+    setRewards(p => p.filter(r => r.id !== id));
+
+  const startEdit = (r: Reward) => { setEditingId(r.id); setEditCost(r.cost); };
+
+  const saveEdit = () => {
+    if (editingId && editCost >= 5) {
+      setRewards(p => p.map(r => r.id === editingId ? { ...r, cost: editCost } : r));
+    }
+    setEditingId(null);
+  };
+
+  const addCustom = () => {
+    if (!newName.trim()) return;
+    setRewards(p => [...p, {
+      id: uid(), name: newName, cost: newCost, icon: newIcon, claimed: false,
+    }]);
+    setNewName(""); setNewCost(50); setNewIcon("gift"); setShowForm(false);
+  };
+
+  return {
+    rewards, spentPoints,
+    editingId, editCost, setEditCost,
+    showForm, setShowForm, newName, setNewName, newCost, setNewCost, newIcon, setNewIcon,
+    claim, resetClaim, remove, startEdit, saveEdit, addCustom,
+  };
+}
+</file>
+
+<file path="src/hooks/useStreak.ts">
+import { useCallback, useEffect } from "react";
+import { useLocalStorage } from "./useLocalStorage";
+
+interface StreakData {
+  current: number;
+  longest: number;
+  lastActiveDate: string; // YYYY-MM-DD
+}
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+const yesterday = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export function useStreak() {
+  const [data, setData] = useLocalStorage<StreakData>("tether:streak-data", {
+    current: 0,
+    longest: 0,
+    lastActiveDate: "",
+  });
+
+  // On mount, check if the streak has broken (missed a day)
+  useEffect(() => {
+    const t = today();
+    const y = yesterday();
+    if (data.lastActiveDate !== t && data.lastActiveDate !== y && data.current > 0) {
+      // Streak broken — reset current but keep longest
+      setData(prev => ({ ...prev, current: 0 }));
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Call this whenever the user completes a task */
+  const recordActivity = useCallback(() => {
+    const t = today();
+    setData(prev => {
+      if (prev.lastActiveDate === t) {
+        // Already counted today
+        return prev;
+      }
+      const newCurrent = prev.lastActiveDate === yesterday()
+        ? prev.current + 1  // Consecutive day
+        : 1;                 // Fresh start
+      return {
+        current: newCurrent,
+        longest: Math.max(prev.longest, newCurrent),
+        lastActiveDate: t,
+      };
+    });
+  }, [setData]);
+
+  return {
+    current: data.current,
+    longest: data.longest,
+    isActiveToday: data.lastActiveDate === today(),
+    recordActivity,
+  };
+}
+</file>
+
+<file path="src/hooks/useTasks.ts">
+import type { Task, Priority, TaskStatus } from "../types";
+import { PRI } from "../constants";
+import { uid } from "../utils";
+import { useLocalStorage } from "./useLocalStorage";
+
+export function useTasks() {
+  const [tasks, setTasks] = useLocalStorage<Task[]>("tether:tasks", []);
+  const [totalPoints, setTotalPoints] = useLocalStorage<number>("tether:totalPoints", 0);
+
+  const activeTasks = tasks.filter(t => t.status !== "done");
+  const doneTasks   = tasks.filter(t => t.status === "done");
+
+  const addTask = (text: string, priority: Priority, category = "work") => {
+    setTasks(prev => [...prev, {
+      id: uid(), text, priority,
+      status: "todo" as TaskStatus,
+      subtasks: [], category,
+      points: PRI[priority].points,
+      createdAt: Date.now(),
+      pomodorosCompleted: 0,
+      pomodorosEstimate: priority === "big" ? 4 : priority === "medium" ? 2 : 1,
+    }]);
+  };
+
+  const completeTask = (id: string) => {
+    setTasks(prev => prev.map(t => {
+      if (t.id === id && t.status !== "done") {
+        setTotalPoints(p => p + t.points);
+        return { ...t, status: "done" as TaskStatus };
+      }
+      return t;
+    }));
+  };
+
+  const uncompleteTask = (id: string) => {
+    setTasks(prev => prev.map(t => {
+      if (t.id === id && t.status === "done") {
+        setTotalPoints(p => Math.max(0, p - t.points));
+        return { ...t, status: "todo" as TaskStatus };
+      }
+      return t;
+    }));
+  };
+
+  const addSubtask = (taskId: string, text: string) => {
+    if (!text.trim()) return;
+    setTasks(prev => prev.map(t =>
+      t.id === taskId
+        ? { ...t, subtasks: [...t.subtasks, { id: uid(), text, done: false }] }
+        : t
+    ));
+  };
+
+  const toggleSubtask = (taskId: string, subId: string) => {
+    setTasks(prev => prev.map(t =>
+      t.id === taskId
+        ? { ...t, subtasks: t.subtasks.map(s => s.id === subId ? { ...s, done: !s.done } : s) }
+        : t
+    ));
+  };
+
+  const incrementPomodoro = (taskId: string) => {
+    setTasks(prev => prev.map(t =>
+      t.id === taskId
+        ? { ...t, pomodorosCompleted: t.pomodorosCompleted + 1 }
+        : t
+    ));
+    setTotalPoints(p => p + 10);
+  };
+
+  return {
+    tasks, activeTasks, doneTasks, totalPoints,
+    addTask, completeTask, uncompleteTask,
+    addSubtask, toggleSubtask, incrementPomodoro,
+  };
+}
+</file>
+
+<file path="src/hooks/useUserProfile.ts">
+import { useCallback } from "react";
+import type { UserProfile, Goal } from "../types";
+import { useLocalStorage } from "./useLocalStorage";
+
+const DEFAULT_PROFILE: UserProfile = {
+  name: "",
+  goals: [],
+  onboardingComplete: false,
+};
+
+export function useUserProfile() {
+  const [profile, setProfile] = useLocalStorage<UserProfile>("tether:userProfile", DEFAULT_PROFILE);
+
+  const setName = useCallback((name: string) => {
+    setProfile(prev => ({ ...prev, name }));
+  }, [setProfile]);
+
+  const setGoals = useCallback((goals: Goal[]) => {
+    setProfile(prev => ({ ...prev, goals }));
+  }, [setProfile]);
+
+  const completeOnboarding = useCallback(() => {
+    setProfile(prev => ({ ...prev, onboardingComplete: true }));
+  }, [setProfile]);
+
+  const resetOnboarding = useCallback(() => {
+    setProfile(DEFAULT_PROFILE);
+  }, [setProfile]);
+
+  return {
+    profile,
+    setName,
+    setGoals,
+    completeOnboarding,
+    resetOnboarding,
+    isNewUser: !profile.onboardingComplete,
+  };
+}
+</file>
+
+<file path="src/constants.ts">
+import type { Priority, Reward } from "./types";
+
+export const CATEGORIES: Record<string, { color: string; bg: string; label: string }> = {
+  work:     { color: "#0C8CE9", bg: "#EBF5FF", label: "Work" },
+  personal: { color: "#7C5CE6", bg: "#F1EEFF", label: "Personal" },
+  health:   { color: "#0D9488", bg: "#EDFCF9", label: "Health" },
+  creative: { color: "#D66BA0", bg: "#FDF0F6", label: "Creative" },
+  errands:  { color: "#D4870E", bg: "#FFF9EB", label: "Errands" },
+  fun:      { color: "#06A5B4", bg: "#E8FAFE", label: "Fun" },
+  break:    { color: "#8FA3B8", bg: "#F1F5F9", label: "Break" },
+};
+
+export const PRI: Record<Priority, { label: string; points: number; color: string }> = {
+  big:    { label: "Big",    points: 50, color: "#E04A4A" },
+  medium: { label: "Medium", points: 25, color: "#D4870E" },
+  small:  { label: "Small",  points: 10, color: "#0D9488" },
+  unset:  { label: "Unset",  points: 5,  color: "#8FA3B8" },
+};
+
+export const DEFAULT_REWARDS: Reward[] = [
+  { id: "r1", name: "15min Social Media", cost: 30,  icon: "smartphone", claimed: false },
+  { id: "r2", name: "Snack Break",        cost: 20,  icon: "cookie",     claimed: false },
+  { id: "r3", name: "Watch an Episode",   cost: 80,  icon: "tv",         claimed: false },
+  { id: "r4", name: "Gaming Session",     cost: 100, icon: "gamepad",    claimed: false },
+  { id: "r5", name: "Take a Walk",        cost: 15,  icon: "footprints", claimed: false },
+  { id: "r6", name: "Nap Time",           cost: 40,  icon: "moon",       claimed: false },
+  { id: "r7", name: "Order Takeout",      cost: 150, icon: "pizza",      claimed: false },
+  { id: "r8", name: "Movie Night",        cost: 120, icon: "film",       claimed: false },
+];
+
+export const POMO_WORK  = 25 * 60;
+export const POMO_SHORT = 5 * 60;
+export const POMO_LONG  = 15 * 60;
+</file>
+
+<file path="src/main.tsx">
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import TetherApp from "./App";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <TetherApp />
+  </StrictMode>
+);
+</file>
+
+<file path="src/utils.ts">
+/** Generate a short random id */
+export const uid = () => Math.random().toString(36).slice(2, 10);
+
+/** Format seconds into MM:SS */
+export const fmtTime = (s: number) => {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+};
+</file>
+
+<file path="src/vite-env.d.ts">
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_GOOGLE_CLIENT_ID: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+</file>
+
+<file path="index.html">
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F5F9FD" />
+    <title>Tether — ADHD Productivity</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+</file>
+
+<file path="package.json">
+{
+  "name": "tether",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.6.2",
+    "vite": "^6.0.1"
+  }
+}
+</file>
+
+<file path="README.md">
+# Tether — ADHD Productivity App
+
+A calming, ocean-themed productivity app built for ADHD brains. Combines Brain Dump & Prioritize, Time Blocking, Pomodoro Focus Sessions, Task Breakdown, and a Points & Rewards system.
+
+---
+
+## Prerequisites
+
+Before you begin, make sure you have these installed:
+
+1. **Node.js** (v18 or later) — https://nodejs.org
+2. **VS Code** — https://code.visualstudio.com
+3. **Git** (optional) — https://git-scm.com
+
+To verify Node is installed, open a terminal and run:
+
+```
+node --version
+npm --version
+```
+
+You should see version numbers for both.
+
+---
+
+## Setup Instructions
+
+### 1. Extract the project
+
+Unzip `tether-refactored.zip` to wherever you keep your projects. You should see a `tether/` folder.
+
+### 2. Open in VS Code
+
+Open VS Code, then:
+- **File → Open Folder** (or `Ctrl+K Ctrl+O` / `Cmd+K Cmd+O` on Mac)
+- Navigate to the `tether` folder and click **Open**
+
+### 3. Install recommended VS Code extensions
+
+When the project opens, VS Code may prompt you to install recommended extensions. If not, install these manually from the Extensions sidebar (`Ctrl+Shift+X`):
+
+- **ESLint** — `dbaeumer.vscode-eslint`
+- **Prettier** — `esbenp.prettier-vscode`
+- **TypeScript + JavaScript** (built-in, should be enabled)
+
+### 4. Open the integrated terminal
+
+Use `` Ctrl+` `` (backtick) or **Terminal → New Terminal** from the menu bar.
+
+Make sure the terminal is in the `tether` directory. You should see something like:
+
+```
+~/projects/tether $
+```
+
+### 5. Install dependencies
+
+```bash
+npm install
+```
+
+This downloads React, Vite, Lucide icons, TypeScript, and everything else listed in `package.json`. You'll see a `node_modules/` folder appear.
+
+### 6. Start the development server
+
+```bash
+npm run dev
+```
+
+You'll see output like:
+
+```
+  VITE v6.x.x  ready in 300ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: http://192.168.x.x:5173/
+```
+
+### 7. Open the app
+
+`Ctrl+click` (or `Cmd+click`) the URL in the terminal, or open your browser and go to:
+
+```
+http://localhost:5173
+```
+
+You should see the Tether app running with the ocean-blue theme.
+
+### 8. Start editing
+
+Any changes you save to files in `src/` will instantly hot-reload in the browser — no need to refresh.
+
+---
+
+## Project Structure
+
+```
+tether/
+├── index.html                 ← HTML shell (loads Google Identity Services)
+├── package.json               ← Dependencies and scripts
+├── tsconfig.json              ← TypeScript configuration
+├── vite.config.ts             ← Vite bundler config
+├── .env.example               ← Template for Google API credentials
+└── src/
+    ├── main.tsx               ← React mount point
+    ├── App.tsx                ← App shell: hooks wiring, tab routing, header/footer
+    ├── vite-env.d.ts          ← Vite environment type declarations
+    ├── types.ts               ← Shared TypeScript interfaces (incl. CalendarEvent)
+    ├── constants.ts           ← Categories, priorities, default rewards, timings
+    ├── utils.ts               ← uid() and fmtTime() helpers
+    ├── styles.ts              ← All CSS (incl. Google Calendar styles)
+    ├── hooks/
+    │   ├── useTasks.ts        ← Task CRUD, subtasks, complete/undo
+    │   ├── usePomodoro.ts     ← Timer logic, phase cycling, progress
+    │   ├── useRewards.ts      ← Claim, edit, delete, add custom rewards
+    │   └── useGoogleCalendar.ts ← OAuth sign-in, fetch today's events
+    └── components/
+        ├── Icons.tsx          ← TetherLogo, RewardIcon, PriorityIcon
+        ├── TaskCard.tsx       ← Reusable task card with all interactions
+        ├── Dashboard.tsx      ← Home tab: welcome, quick add, stats, task lists
+        ├── BrainDump.tsx      ← Brain dump tab: dump items, 1/3/5 prioritize
+        ├── Schedule.tsx       ← Schedule tab: time grid, GCal events, block form
+        ├── Focus.tsx          ← Focus tab: pomodoro ring, step breakdown, complete
+        └── Rewards.tsx        ← Rewards tab: points, claim/edit/delete, add custom
+```
+
+---
+
+## Common Commands
+
+| Command | What it does |
+|---------|-------------|
+| `npm run dev` | Start dev server with hot reload |
+| `npm run build` | Type-check and build for production |
+| `npm run preview` | Preview the production build locally |
+
+---
+
+## Where to Find Things
+
+| Want to change... | Look in... |
+|-------------------|-----------|
+| Colors, fonts, spacing | `src/styles.ts` — CSS variables at the top |
+| Category names/colors | `src/constants.ts` — `CATEGORIES` object |
+| Priority points | `src/constants.ts` — `PRI` object |
+| Pomodoro durations | `src/constants.ts` — `POMO_WORK`, etc. |
+| Default rewards | `src/constants.ts` — `DEFAULT_REWARDS` array |
+| Task logic | `src/hooks/useTasks.ts` |
+| Timer logic | `src/hooks/usePomodoro.ts` |
+| How a specific tab looks | `src/components/<TabName>.tsx` |
+| Google Calendar sync | `src/hooks/useGoogleCalendar.ts` |
+| The logo | `src/components/Icons.tsx` — `TetherLogo` |
+| App layout / tab bar | `src/App.tsx` |
+
+---
+
+## Building for Production
+
+```bash
+npm run build
+```
+
+This creates a `dist/` folder with optimized static files you can deploy to any hosting service (Vercel, Netlify, Cloudflare Pages, etc.).
+
+---
+
+## Google Calendar Integration
+
+The Schedule tab can sync your Google Calendar events for the day. Events appear side-by-side with your Tether time blocks so you can plan around meetings and commitments.
+
+**The app works fully without this** — the calendar integration is optional. If you skip these steps, the "Connect Google Calendar" button simply won't appear.
+
+### Step 1: Create a Google Cloud Project
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Click **Select a project** → **New Project**
+3. Name it something like `Tether App` and click **Create**
+
+### Step 2: Enable the Calendar API
+
+1. In the left sidebar, go to **APIs & Services → Library**
+2. Search for **Google Calendar API**
+3. Click it and press **Enable**
+
+### Step 3: Configure the OAuth Consent Screen
+
+1. Go to **APIs & Services → OAuth consent screen**
+2. Select **External** (unless you have a Google Workspace org) and click **Create**
+3. Fill in the required fields:
+   - **App name**: `Tether`
+   - **User support email**: your email
+   - **Developer contact**: your email
+4. Click **Save and Continue**
+5. On the **Scopes** page, click **Add or Remove Scopes** and add:
+   - `https://www.googleapis.com/auth/calendar.readonly`
+6. Click **Save and Continue** through the remaining steps
+7. Under **Test users**, add your own Gmail address (while in testing mode, only listed users can sign in)
+
+### Step 4: Create OAuth Credentials
+
+1. Go to **APIs & Services → Credentials**
+2. Click **Create Credentials → OAuth client ID**
+3. Select **Web application**
+4. Under **Authorized JavaScript origins**, add:
+   - `http://localhost:5173` (for development)
+   - Your production URL later (e.g. `https://tether.yourdomain.com`)
+5. Click **Create**
+6. Copy the **Client ID** (it looks like `123456789-abc.apps.googleusercontent.com`)
+
+### Step 5: Add Your Client ID
+
+1. In the `tether` project folder, copy the example env file:
+   ```bash
+   cp .env.example .env
+   ```
+2. Open `.env` and paste your Client ID:
+   ```
+   VITE_GOOGLE_CLIENT_ID=123456789-abc.apps.googleusercontent.com
+   ```
+3. Restart the dev server (`Ctrl+C` then `npm run dev`)
+
+### Step 6: Test It
+
+1. Go to the **Schedule** tab
+2. You should see a **"Connect Google Calendar"** button
+3. Click it — a Google sign-in popup will appear
+4. Sign in and grant calendar read access
+5. Your day's events should populate on the right side of the time grid
+
+### Notes
+
+- Events are **read-only** — Tether can see but not modify your calendar
+- The token is stored in memory only (not persisted) — you'll need to reconnect each session
+- All-day events appear in a banner above the grid
+- When connected, the grid splits into two columns: Tether blocks (left) and Google Calendar events (right)
+- Click **Refresh** to re-fetch if you've added events since connecting
+
+---
+
+## Future: Mobile App
+
+This project is structured to convert into a mobile app. The most straightforward paths:
+
+- **Capacitor** — Wraps your Vite build as a native iOS/Android app. Run `npm install @capacitor/core @capacitor/cli` and follow the Capacitor docs.
+- **React Native (Expo)** — For a truly native feel, the component logic and hooks can be reused while swapping JSX for React Native components.
+
+The mobile-first layout (480px max-width, safe-area-aware tab bar) means it already works well on phone browsers as a PWA too.
+</file>
+
+<file path="tsconfig.json">
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"]
+}
+</file>
+
+<file path="vite.config.ts">
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+});
+</file>
+
+<file path="src/components/BrainDump.tsx">
+import { useState } from "react";
+import { Plus, X, Target, Flame, Zap, Sparkles, Timer, ArrowRight, CheckCircle2 } from "lucide-react";
+import type { Priority } from "../types";
+import { PRI } from "../constants";
+
+interface BrainDumpProps {
+  addTask: (text: string, priority: Priority, category?: string) => void;
+  onDumpComplete: () => void;
+  onStartFocus: () => void;
+  onGoHome: () => void;
+}
+
+export const BrainDump = ({ addTask, onDumpComplete, onStartFocus, onGoHome }: BrainDumpProps) => {
+  const [dumpText, setDumpText]       = useState("");
+  const [items, setItems]             = useState<string[]>([]);
+  const [prioritizing, setPrioritizing] = useState(false);
+  const [bigCount, setBigCount]       = useState(0);
+  const [medCount, setMedCount]       = useState(0);
+  const [smallCount, setSmallCount]   = useState(0);
+  const [showComplete, setShowComplete] = useState(false);
+  const [tasksAdded, setTasksAdded]   = useState(0);
+
+  const addItem = () => {
+    if (!dumpText.trim()) return;
+    setItems(p => [...p, dumpText.trim()]);
+    setDumpText("");
+  };
+
+  const assignPri = (index: number, priority: Priority) => {
+    if (priority === "big" && bigCount >= 1) return;
+    if (priority === "medium" && medCount >= 3) return;
+    if (priority === "small" && smallCount >= 5) return;
+    addTask(items[index], priority);
+    setItems(p => p.filter((_, i) => i !== index));
+    setTasksAdded(c => c + 1);
+    if (priority === "big") setBigCount(c => c + 1);
+    if (priority === "medium") setMedCount(c => c + 1);
+    if (priority === "small") setSmallCount(c => c + 1);
+  };
+
+  const finish = () => {
+    const remaining = items.length;
+    items.forEach(item => addTask(item, "unset"));
+    setItems([]);
+    setPrioritizing(false);
+    const total = tasksAdded + remaining;
+    setTasksAdded(total);
+    setBigCount(0); setMedCount(0); setSmallCount(0);
+    // Record the brain dump and show the prompt
+    onDumpComplete();
+    setShowComplete(true);
+  };
+
+  const handleStartFocus = () => {
+    setShowComplete(false);
+    setTasksAdded(0);
+    onStartFocus();
+  };
+
+  const handleGoHome = () => {
+    setShowComplete(false);
+    setTasksAdded(0);
+    onGoHome();
+  };
+
+  return (
+    <div>
+      <p style={{ fontSize: 14, color: "var(--text-2)", marginBottom: 16, lineHeight: 1.5 }}>
+        Clear your mind! Write down everything, then pick{" "}
+        <strong style={{ color: PRI.big.color }}>1 Big</strong>,{" "}
+        <strong style={{ color: PRI.medium.color }}>3 Medium</strong>, and{" "}
+        <strong style={{ color: PRI.small.color }}>5 Small</strong> tasks to focus on.
+      </p>
+
+      {!prioritizing ? (
+        <>
+          <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+            <input placeholder="What's on your mind?" value={dumpText}
+              onChange={e => setDumpText(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") addItem(); }} />
+            <button className="btn btn-primary" onClick={addItem}><Plus size={16} /></button>
+          </div>
+
+          {items.map((item, i) => (
+            <div className="dump-item" key={i}>
+              <span className="dump-item-text">{item}</span>
+              <button className="btn-ghost" onClick={() => setItems(p => p.filter((_, idx) => idx !== i))}><X size={14} /></button>
+            </div>
+          ))}
+
+          {items.length > 0 && (
+            <button className="btn btn-primary" style={{ width: "100%", marginTop: 12 }} onClick={() => setPrioritizing(true)}>
+              <Target size={16} /> Prioritize ({items.length} items)
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="slots-info">
+            <span className="slot-badge" style={{ background: PRI.big.color + "18", color: PRI.big.color }}><Flame size={13} /> Big: {bigCount}/1</span>
+            <span className="slot-badge" style={{ background: PRI.medium.color + "18", color: PRI.medium.color }}><Zap size={13} /> Med: {medCount}/3</span>
+            <span className="slot-badge" style={{ background: PRI.small.color + "18", color: PRI.small.color }}><Sparkles size={13} /> Small: {smallCount}/5</span>
+          </div>
+
+          {items.map((item, i) => (
+            <div className="dump-item" key={i}>
+              <span className="dump-item-text">{item}</span>
+              <div className="priority-btns">
+                <button className="priority-btn" style={{ borderColor: PRI.big.color, color: PRI.big.color }} disabled={bigCount >= 1} onClick={() => assignPri(i, "big")}><Flame size={11} /> B</button>
+                <button className="priority-btn" style={{ borderColor: PRI.medium.color, color: PRI.medium.color }} disabled={medCount >= 3} onClick={() => assignPri(i, "medium")}><Zap size={11} /> M</button>
+                <button className="priority-btn" style={{ borderColor: PRI.small.color, color: PRI.small.color }} disabled={smallCount >= 5} onClick={() => assignPri(i, "small")}><Sparkles size={11} /> S</button>
+              </div>
+            </div>
+          ))}
+
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => { setPrioritizing(false); setBigCount(0); setMedCount(0); setSmallCount(0); }}>Back</button>
+            <button className="btn btn-primary" style={{ flex: 1 }} onClick={finish}>Done — add rest as unset</button>
+          </div>
+        </>
+      )}
+
+      {/* Post-Dump Completion Prompt */}
+      {showComplete && (
+        <div className="modal-overlay" onClick={handleGoHome}>
+          <div className="dump-done-modal" onClick={e => e.stopPropagation()}>
+            <div className="dump-done-icon">
+              <CheckCircle2 size={28} strokeWidth={1.8} />
+            </div>
+            <div className="dump-done-title">Your mind is clear</div>
+            <div className="dump-done-message">
+              {tasksAdded} task{tasksAdded !== 1 ? "s" : ""} organized and ready to go.
+              The hardest part — deciding what to do — is done.
+              Now let's turn one of those into progress.
+            </div>
+            <button className="dump-done-focus" onClick={handleStartFocus}>
+              <Timer size={17} strokeWidth={2.2} />
+              Start a focus session
+              <ArrowRight size={14} style={{ marginLeft: "auto", opacity: 0.5 }} />
+            </button>
+            <button className="dump-done-skip" onClick={handleGoHome}>
+              I'll come back to it — go to dashboard
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+</file>
+
+<file path="src/components/MorningWelcome.tsx">
+import { Brain, ArrowRight, Sparkles } from "lucide-react";
+
+interface MorningWelcomeProps {
+  onBrainDump: () => void;
+  onDashboard: () => void;
+  streak: number;
+  activeTasks: number;
+  userName: string;
+}
+
+export const MorningWelcome = ({ onBrainDump, onDashboard, streak, activeTasks, userName }: MorningWelcomeProps) => {
+  const h = new Date().getHours();
+  const base = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const greeting = userName ? `${base}, ${userName}` : base;
+
+  const messages = [
+    "Take a breath. You don't have to do everything — just the next thing.",
+    "Today is a fresh page. Let's see what matters most.",
+    "You showed up. That already counts for something.",
+    "No rush. Let's ease into it together.",
+    "Small steps are still steps. Let's find yours.",
+  ];
+  const msg = messages[new Date().getDate() % messages.length];
+
+  return (
+    <div className="morning-overlay">
+      <div className="morning-card">
+        {/* Decorative wave background */}
+        <svg className="morning-wave-bg" viewBox="0 0 400 80" preserveAspectRatio="none">
+          <path d="M0,40 Q50,15 100,40 T200,40 T300,40 T400,40 L400,80 L0,80 Z" fill="var(--accent)" opacity="0.05" />
+          <path d="M0,50 Q70,25 140,50 T280,50 T400,50 L400,80 L0,80 Z" fill="var(--accent)" opacity="0.03" />
+        </svg>
+
+        {/* Icon */}
+        <div className="morning-icon">
+          <Sparkles size={28} strokeWidth={1.8} />
+        </div>
+
+        <div className="morning-greeting">{greeting}</div>
+        <div className="morning-message">{msg}</div>
+
+        {/* Context */}
+        {(streak > 0 || activeTasks > 0) && (
+          <div className="morning-context">
+            {streak > 0 && <span>{streak}-day streak going strong</span>}
+            {streak > 0 && activeTasks > 0 && <span> · </span>}
+            {activeTasks > 0 && <span>{activeTasks} task{activeTasks !== 1 ? "s" : ""} waiting</span>}
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="morning-actions">
+          <button className="morning-btn-primary" onClick={onBrainDump}>
+            <Brain size={18} strokeWidth={2} />
+            <div style={{ flex: 1, textAlign: "left" }}>
+              <div className="morning-btn-title">Start a Brain Dump</div>
+              <div className="morning-btn-sub">Clear your head, then prioritize</div>
+            </div>
+            <ArrowRight size={16} />
+          </button>
+
+          <button className="morning-btn-secondary" onClick={onDashboard}>
+            I know what I'm doing — go to dashboard
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+</file>
+
+<file path="src/components/TaskCard.tsx">
+import { useState, useCallback, useRef } from "react";
+import { Check, Plus, Star, ChevronDown, ChevronRight, Clock, CalendarDays } from "lucide-react";
+import type { Task } from "../types";
+import { CATEGORIES, PRI } from "../constants";
+import { PIco } from "./Icons";
+
+interface TaskCardProps {
+  task: Task;
+  showExpand?: boolean;
+  isScheduled: boolean;
+  onComplete: (id: string) => void;
+  onUncomplete: (id: string) => void;
+  onAddSubtask: (taskId: string, text: string) => void;
+  onToggleSubtask: (taskId: string, subId: string) => void;
+  onSchedule: (task: Task) => void;
+}
+
+export const TaskCard = ({
+  task, showExpand = true, isScheduled,
+  onComplete, onUncomplete, onAddSubtask, onToggleSubtask, onSchedule,
+}: TaskCardProps) => {
+  const [expanded, setExpanded] = useState(false);
+  const [stepText, setStepText] = useState("");
+
+  // Animation state
+  const [cardGlow, setCardGlow] = useState(false);
+  const [checkAnim, setCheckAnim] = useState(false);
+  const [animatingComplete, setAnimatingComplete] = useState(false);
+  const [animatedSubs, setAnimatedSubs] = useState<Set<string>>(new Set());
+  const [animatedSubRows, setAnimatedSubRows] = useState<Set<string>>(new Set());
+
+  const cat = CATEGORIES[task.category] || CATEGORIES.work;
+  const pri = PRI[task.priority];
+  const isDone = task.status === "done";
+  const subDone = task.subtasks.filter(s => s.done).length;
+
+  const handleComplete = useCallback(() => {
+    if (isDone) {
+      onUncomplete(task.id);
+      return;
+    }
+    // Play animations FIRST, then delay the actual completion
+    // so the card stays mounted during the animation
+    setCheckAnim(true);
+    setCardGlow(true);
+    setAnimatingComplete(true);
+    setTimeout(() => {
+      onComplete(task.id);
+      setCheckAnim(false);
+      setCardGlow(false);
+      setAnimatingComplete(false);
+    }, 650);
+  }, [isDone, task.id, onComplete, onUncomplete]);
+
+  const handleToggleSub = useCallback((subId: string, wasDone: boolean) => {
+    if (!wasDone) {
+      // Step 1: Add animation classes FIRST (this render frame)
+      setAnimatedSubs(prev => new Set(prev).add(subId));
+      setAnimatedSubRows(prev => new Set(prev).add(subId));
+
+      // Step 2: Toggle the actual data on the NEXT frame
+      // so the browser paints the animation start state first
+      requestAnimationFrame(() => {
+        onToggleSubtask(task.id, subId);
+      });
+
+      // Step 3: Clean up animation classes
+      setTimeout(() => {
+        setAnimatedSubs(prev => { const n = new Set(prev); n.delete(subId); return n; });
+        setAnimatedSubRows(prev => { const n = new Set(prev); n.delete(subId); return n; });
+      }, 500);
+    } else {
+      // Unchecking — no animation needed
+      onToggleSubtask(task.id, subId);
+    }
+  }, [task.id, onToggleSubtask]);
+
+  const handleAddStep = () => {
+    if (!stepText.trim()) return;
+    onAddSubtask(task.id, stepText);
+    setStepText("");
+  };
+
+  return (
+    <div className={`card ${cardGlow ? "anim-glow" : ""}`}>
+      <div className="task-card">
+        <button
+          className={`task-check ${isDone || animatingComplete ? "done" : ""} ${checkAnim ? "anim-complete" : ""}`}
+          onClick={handleComplete}
+          title={isDone ? "Undo — move back to active" : "Mark complete"}
+        >
+          {(isDone || animatingComplete) && <Check size={12} strokeWidth={3} />}
+        </button>
+
+        <div className="task-content">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+            <div className={`task-text ${isDone ? "done" : ""}`}>{task.text}</div>
+            {!isDone && !animatingComplete && (
+              <button
+                className="sched-btn-inline"
+                title={isScheduled ? "Already scheduled" : "Add to schedule"}
+                onClick={e => { e.stopPropagation(); if (!isScheduled) onSchedule(task); }}
+                style={isScheduled ? { color: "var(--accent)", background: "var(--accent-bg)" } : {}}
+              >
+                <Clock size={14} strokeWidth={2.2} />
+              </button>
+            )}
+          </div>
+
+          <div className="task-meta">
+            <span className="badge" style={{ background: cat.bg, color: cat.color }}>{cat.label}</span>
+            <span className="badge" style={{ background: pri.color + "18", color: pri.color }}>
+              <PIco p={task.priority} size={11} /> {pri.label}
+            </span>
+            <span className="badge" style={{ background: "var(--warning-bg)", color: "var(--warning)" }}>
+              <Star size={10} strokeWidth={2.5} /> +{task.points}
+            </span>
+            {isScheduled && (
+              <span className="badge" style={{ background: "var(--accent-bg)", color: "var(--accent)" }}>
+                <CalendarDays size={10} strokeWidth={2.5} /> Scheduled
+              </span>
+            )}
+          </div>
+
+          {task.subtasks.length > 0 && (
+            <div className="progress-bar-bg">
+              <div className="progress-bar-fill" style={{ width: `${(subDone / task.subtasks.length) * 100}%`, background: "var(--success)" }} />
+            </div>
+          )}
+
+          {showExpand && !isDone && (
+            <button className="expand-btn" onClick={() => setExpanded(!expanded)} style={{ marginTop: 6 }}>
+              {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+              {expanded ? "Hide steps" : "Break into steps"}
+            </button>
+          )}
+
+          {expanded && (
+            <div className="subtask-area">
+              {task.subtasks.map(sub => {
+                const isPopping = animatedSubs.has(sub.id);
+                const isRowLit = animatedSubRows.has(sub.id);
+                return (
+                  <div
+                    className={`subtask-item ${isRowLit ? "anim-row-flash" : ""}`}
+                    key={sub.id}
+                  >
+                    <button
+                      className={`subtask-check ${sub.done ? "done" : ""} ${isPopping ? "anim-pop" : ""}`}
+                      onClick={() => handleToggleSub(sub.id, sub.done)}
+                    >
+                      {sub.done && <Check size={10} strokeWidth={3} />}
+                    </button>
+                    <span className={sub.done && !isPopping ? "subtask-text-done" : ""}>{sub.text}</span>
+                  </div>
+                );
+              })}
+              <div className="subtask-input-row">
+                <input
+                  placeholder="Add a step..."
+                  value={stepText}
+                  onChange={e => setStepText(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter") handleAddStep(); }}
+                  style={{ fontSize: 13, padding: "6px 10px" }}
+                />
+                <button className="btn btn-primary btn-sm" onClick={handleAddStep}><Plus size={14} /></button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+</file>
+
+<file path="src/hooks/useLocalStorage.ts">
+import { useState, useCallback, useRef } from "react";
+
+/**
+ * Like useState, but persists to localStorage.
+ *
+ * IMPORTANT: Writes happen synchronously inside the setter,
+ * not in a useEffect. This ensures data is saved even if the
+ * tab is closed immediately after a state change.
+ */
+export function useLocalStorage<T>(
+  key: string,
+  initialValue: T
+): [T, (value: T | ((prev: T) => T)) => void] {
+
+  // Read from localStorage once on first render
+  const [storedValue, setStoredValue] = useState<T>(() => {
+    try {
+      const item = localStorage.getItem(key);
+      if (item !== null) {
+        return JSON.parse(item) as T;
+      }
+    } catch {
+      // Corrupt data — fall through to initialValue
+    }
+    // Write the initial value so it's visible in storage immediately
+    try {
+      localStorage.setItem(key, JSON.stringify(initialValue));
+    } catch { /* storage full */ }
+    return initialValue;
+  });
+
+  // Keep a ref to the latest value for the beforeunload safety net
+  const valueRef = useRef(storedValue);
+
+  // Wrapped setter that writes to localStorage synchronously
+  const setValue = useCallback(
+    (value: T | ((prev: T) => T)) => {
+      setStoredValue((prev) => {
+        const nextValue =
+          value instanceof Function ? value(prev) : value;
+
+        // Write synchronously — before React batches or the tab can close
+        try {
+          localStorage.setItem(key, JSON.stringify(nextValue));
+        } catch {
+          // Storage full or unavailable
+        }
+
+        valueRef.current = nextValue;
+        return nextValue;
+      });
+    },
+    [key]
+  );
+
+  return [storedValue, setValue];
+}
+</file>
+
+<file path="src/hooks/usePomodoro.ts">
+import { useState, useEffect, useRef, useCallback } from "react";
+import { POMO_WORK, POMO_SHORT, POMO_LONG } from "../constants";
+import { useLocalStorage } from "./useLocalStorage";
+
+export type PomoPhase = "work" | "short" | "long";
+
+interface UsePomodoroOpts {
+  onWorkComplete?: () => void;
+}
+
+export function usePomodoro({ onWorkComplete }: UsePomodoroOpts = {}) {
+  const [time, setTime]       = useState(POMO_WORK);
+  const [running, setRunning] = useState(false);
+  const [phase, setPhase]     = useState<PomoPhase>("work");
+  const intervalRef = useRef<number | null>(null);
+
+  // Lifetime count persists
+  const [count, setCount] = useLocalStorage<number>("tether:pomoCount", 0);
+
+  // Track whether this is a "Just 5 min" session
+  const [isFiveMin, setIsFiveMin] = useState(false);
+
+  // When a 5-min session completes, pause here instead of auto-cycling
+  const [fiveMinDone, setFiveMinDone] = useState(false);
+
+  // Track the starting duration for accurate progress ring
+  const [startDuration, setStartDuration] = useState(POMO_WORK);
+
+  const onWorkRef = useRef(onWorkComplete);
+  onWorkRef.current = onWorkComplete;
+
+  useEffect(() => {
+    if (running && time > 0) {
+      intervalRef.current = window.setInterval(() => setTime(t => t - 1), 1000);
+    } else if (time === 0 && running) {
+      setRunning(false);
+
+      if (phase === "work") {
+        setCount(c => c + 1);
+        onWorkRef.current?.();
+
+        // If this was a 5-min quick start, pause for the prompt
+        if (isFiveMin) {
+          setFiveMinDone(true);
+          // Don't auto-cycle — wait for user decision
+          return;
+        }
+
+        // Normal pomodoro: cycle to break
+        if ((count + 1) % 4 === 0) { setPhase("long"); setTime(POMO_LONG); setStartDuration(POMO_LONG); }
+        else { setPhase("short"); setTime(POMO_SHORT); setStartDuration(POMO_SHORT); }
+      } else {
+        setPhase("work");
+        setTime(POMO_WORK);
+        setStartDuration(POMO_WORK);
+      }
+    }
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+  }, [running, time, phase, count, setCount, isFiveMin]);
+
+  const toggle = useCallback(() => setRunning(r => !r), []);
+
+  const reset = useCallback(() => {
+    setRunning(false);
+    setTime(POMO_WORK);
+    setPhase("work");
+    setIsFiveMin(false);
+    setFiveMinDone(false);
+    setStartDuration(POMO_WORK);
+  }, []);
+
+  const skip = useCallback(() => {
+    setRunning(false);
+    setIsFiveMin(false);
+    setFiveMinDone(false);
+    if (phase === "work") { setPhase("short"); setTime(POMO_SHORT); setStartDuration(POMO_SHORT); }
+    else { setPhase("work"); setTime(POMO_WORK); setStartDuration(POMO_WORK); }
+  }, [phase]);
+
+  /** Start a 5-min quick session */
+  const startFiveMin = useCallback(() => {
+    setPhase("work");
+    setTime(5 * 60);
+    setStartDuration(5 * 60);
+    setIsFiveMin(true);
+    setFiveMinDone(false);
+    setRunning(true);
+  }, []);
+
+  /** User chose to continue with a full 25-min session after 5-min */
+  const continueFull = useCallback(() => {
+    setIsFiveMin(false);
+    setFiveMinDone(false);
+    setPhase("work");
+    setTime(POMO_WORK);
+    setStartDuration(POMO_WORK);
+    setRunning(true);
+  }, []);
+
+  /** User chose to stop after 5-min — go to short break */
+  const dismissFiveMin = useCallback(() => {
+    setIsFiveMin(false);
+    setFiveMinDone(false);
+    setPhase("short");
+    setTime(POMO_SHORT);
+    setStartDuration(POMO_SHORT);
+  }, []);
+
+  const progress = startDuration > 0 ? ((startDuration - time) / startDuration) * 100 : 0;
+  const phaseColor = phase === "work" ? "var(--accent)" : phase === "short" ? "var(--success)" : "var(--accent-2)";
+  const phaseLabel = phase === "work"
+    ? (isFiveMin ? "Quick Focus" : "Focus Time")
+    : phase === "short" ? "Short Break" : "Long Break";
+
+  return {
+    time, running, phase, count,
+    progress, phaseColor, phaseLabel,
+    isFiveMin, fiveMinDone,
+    toggle, reset, skip, startFiveMin,
+    continueFull, dismissFiveMin,
+  };
+}
+</file>
+
+<file path="src/types.ts">
+export type Priority = "big" | "medium" | "small" | "unset";
+export type TaskStatus = "todo" | "in-progress" | "done";
+export type Tab = "dashboard" | "braindump" | "timeblock" | "focus" | "rewards";
+
+export interface SubTask {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface Task {
+  id: string;
+  text: string;
+  priority: Priority;
+  status: TaskStatus;
+  subtasks: SubTask[];
+  category: string;
+  points: number;
+  createdAt: number;
+  pomodorosCompleted: number;
+  pomodorosEstimate: number;
+}
+
+export interface TimeBlock {
+  id: string;
+  taskId?: string;
+  label: string;
+  startHour: number;
+  startMin: number;
+  durationMin: number;
+  category: string;
+}
+
+export interface Reward {
+  id: string;
+  name: string;
+  cost: number;
+  icon: string;
+  claimed: boolean;
+}
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  startHour: number;
+  startMin: number;
+  durationMin: number;
+  color?: string;
+  isAllDay: boolean;
+}
+
+export type Goal =
+  | "time-management"
+  | "productivity"
+  | "focus"
+  | "organization"
+  | "motivation"
+  | "stress-reduction";
+
+export interface UserProfile {
+  name: string;
+  goals: Goal[];
+  onboardingComplete: boolean;
+}
+</file>
+
+<file path="src/components/Dashboard.tsx">
+import { useState, useMemo } from "react";
+import { Check, Timer, Star, Plus, Send, Brain, ArrowRight, Play } from "lucide-react";
+import type { Task, Priority, Tab } from "../types";
+import { CATEGORIES, PRI } from "../constants";
+import { PIco } from "./Icons";
+import { TaskCard } from "./TaskCard";
+import { DailyRing } from "./DailyRing";
+
+interface DashboardProps {
+  tasks: Task[];
+  activeTasks: Task[];
+  doneTasks: Task[];
+  pomoCount: number;
+  availablePoints: number;
+  scheduledIds: Set<string | undefined>;
+  setTab: (tab: Tab) => void;
+  addTask: (text: string, priority: Priority, category?: string) => void;
+  completeTask: (id: string) => void;
+  uncompleteTask: (id: string) => void;
+  addSubtask: (taskId: string, text: string) => void;
+  toggleSubtask: (taskId: string, subId: string) => void;
+  scheduleFromTask: (task: Task) => void;
+  // Streak
+  streak: number;
+  longestStreak: number;
+  isActiveToday: boolean;
+  // Just 5 min
+  onStartFiveMin: (taskId: string) => void;
+  // Brain dumps today
+  dumpsToday: number;
+  // User name
+  userName: string;
+}
+
+export const Dashboard = ({
+  tasks, activeTasks, doneTasks, pomoCount, availablePoints, scheduledIds,
+  setTab, addTask, completeTask, uncompleteTask, addSubtask, toggleSubtask, scheduleFromTask,
+  streak, longestStreak, isActiveToday, onStartFiveMin, dumpsToday, userName,
+}: DashboardProps) => {
+  const [quickText, setQuickText] = useState("");
+  const [quickCat, setQuickCat]   = useState("work");
+  const [showCat, setShowCat]     = useState(false);
+  const [quickPri, setQuickPri]   = useState<Priority>("unset");
+  const [showPri, setShowPri]     = useState(false);
+
+  const quickAdd = () => {
+    if (!quickText.trim()) return;
+    addTask(quickText.trim(), quickPri, quickCat);
+    setQuickText(""); setShowCat(false); setShowPri(false);
+  };
+
+  const hasAny = tasks.length > 0;
+
+  // Compute daily progress numbers
+  const todayStart = useMemo(() => {
+    const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime();
+  }, []);
+
+  const todayDone = doneTasks.filter(t => t.createdAt >= todayStart || t.status === "done").length;
+
+  // Pick the smallest/easiest task for "Just 5 min" — low friction to start
+  const easyOrder: Priority[] = ["small", "unset", "medium", "big"];
+  const easyTask = useMemo(() => {
+    for (const p of easyOrder) {
+      const found = activeTasks.find(t => t.priority === p);
+      if (found) return found;
+    }
+    return activeTasks[0] || null;
+  }, [activeTasks]);
+
+  const h = new Date().getHours();
+  const greeting = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const displayGreeting = userName ? `${greeting}, ${userName}!` : `${greeting}!`;
+
+  return (
+    <div>
+      {/* Greeting */}
+      <div style={{ marginBottom: 4, padding: "0 2px" }}>
+        <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.3px", color: "var(--text)" }}>{displayGreeting}</div>
+      </div>
+
+      {/* Daily Progress Ring */}
+      <DailyRing
+        tasksCompleted={todayDone}
+        taskGoal={Math.max(activeTasks.length + todayDone, 3)}
+        pomosCompleted={pomoCount}
+        pomoGoal={2}
+        dumpsCompleted={dumpsToday}
+        dumpGoal={1}
+        streak={streak}
+        longestStreak={longestStreak}
+        isActiveToday={isActiveToday}
+      />
+
+      {/* "Just 5 Minutes" Quick Start — picks smallest task */}
+      {easyTask && (
+        <button className="just5-btn" onClick={() => onStartFiveMin(easyTask.id)}>
+          <div className="just5-icon"><Play size={18} fill="white" /></div>
+          <div>
+            <div className="just5-title">Just 5 minutes</div>
+            <div className="just5-desc">Start with something small — momentum builds fast</div>
+            <div className="just5-task">{easyTask.text}</div>
+          </div>
+        </button>
+      )}
+
+      {/* Quick Add */}
+      <div className="quick-add-bar">
+        <div className="quick-add-input-wrap">
+          <input placeholder="Quick add a task..." value={quickText} onChange={e => setQuickText(e.target.value)} onKeyDown={e => { if (e.key === "Enter") quickAdd(); }} />
+          <button className={`quick-add-send ${quickText.trim() ? "has-text" : ""}`} onClick={quickAdd}><Send size={15} /></button>
+        </div>
+        <button className="quick-opt-btn" onClick={() => { setShowPri(!showPri); setShowCat(false); }} style={{ borderColor: PRI[quickPri].color }} title="Priority">
+          <PIco p={quickPri} size={16} />
+        </button>
+        <button className="quick-opt-btn" onClick={() => { setShowCat(!showCat); setShowPri(false); }} style={{ borderColor: CATEGORIES[quickCat].color }} title="Category">
+          <span className="category-dot" style={{ background: CATEGORIES[quickCat].color, width: 12, height: 12 }} />
+        </button>
+      </div>
+
+      {showPri && (
+        <div className="quick-dropdown">
+          <span className="quick-dropdown-label">Priority:</span>
+          {(["big", "medium", "small", "unset"] as Priority[]).map(p => (
+            <button key={p} className="quick-chip"
+              style={{ background: quickPri === p ? PRI[p].color : PRI[p].color + "12", color: quickPri === p ? "white" : PRI[p].color, borderColor: PRI[p].color }}
+              onClick={() => { setQuickPri(p); setShowPri(false); }}>
+              <PIco p={p} size={11} /> {PRI[p].label}
+            </button>
+          ))}
+        </div>
+      )}
+      {showCat && (
+        <div className="quick-dropdown">
+          {Object.entries(CATEGORIES).filter(([k]) => k !== "break").map(([key, cat]) => (
+            <button key={key} className="quick-chip"
+              style={{ background: quickCat === key ? cat.color : cat.bg, color: quickCat === key ? "white" : cat.color, borderColor: cat.color }}
+              onClick={() => { setQuickCat(key); setShowCat(false); }}>
+              {cat.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Action Cards */}
+      <div className="action-cards">
+        <div className="action-card" onClick={() => setTab("braindump")}>
+          <div className="action-card-icon" style={{ background: "#F1EEFF" }}><Brain size={20} color="#7C5CE6" strokeWidth={2} /></div>
+          <div className="action-card-title">Brain Dump</div>
+          <div className="action-card-desc">{!hasAny ? "Get everything out of your head and prioritize" : "Dump more thoughts and sort them"}</div>
+          <div className="action-card-arrow" style={{ color: "#7C5CE6" }}>Start <ArrowRight size={12} /></div>
+        </div>
+        <div className="action-card" onClick={() => setTab("focus")}>
+          <div className="action-card-icon" style={{ background: "var(--accent-bg)" }}><Timer size={20} color="var(--accent)" strokeWidth={2} /></div>
+          <div className="action-card-title">Focus Session</div>
+          <div className="action-card-desc">{activeTasks.length > 0 ? "Pick a task and start a Pomodoro" : "Add tasks first, then focus on them"}</div>
+          <div className="action-card-arrow" style={{ color: "var(--accent)" }}>{activeTasks.length > 0 ? "Go" : "Soon"} <ArrowRight size={12} /></div>
+        </div>
+      </div>
+
+      {/* Task Lists */}
+      {activeTasks.length > 0 && (
+        <>
+          <div className="section-title">Active Tasks</div>
+          {activeTasks.map(t => (
+            <TaskCard key={t.id} task={t} isScheduled={scheduledIds.has(t.id)}
+              onComplete={completeTask} onUncomplete={uncompleteTask}
+              onAddSubtask={addSubtask} onToggleSubtask={toggleSubtask}
+              onSchedule={task => { scheduleFromTask(task); setTab("timeblock"); }} />
+          ))}
+        </>
+      )}
+      {doneTasks.length > 0 && (
+        <>
+          <div className="section-title" style={{ color: "var(--text-3)" }}>Done ({doneTasks.length})</div>
+          {doneTasks.slice(0, 3).map(t => (
+            <TaskCard key={t.id} task={t} showExpand={false} isScheduled={false}
+              onComplete={completeTask} onUncomplete={uncompleteTask}
+              onAddSubtask={addSubtask} onToggleSubtask={toggleSubtask}
+              onSchedule={() => {}} />
+          ))}
+        </>
+      )}
+    </div>
+  );
+};
+</file>
+
+<file path="src/components/Focus.tsx">
+import { useState, useCallback } from "react";
+import {
+  Timer, Target, FileText, RotateCcw, Pause, Play, SkipForward,
+  ArrowLeft, Plus, Check, ListChecks, CheckCircle2, Sparkles, Rocket,
+} from "lucide-react";
+import type { Task } from "../types";
+import { CATEGORIES } from "../constants";
+import { fmtTime } from "../utils";
+import { PIco } from "./Icons";
+
+interface FocusProps {
+  activeTasks: Task[];
+  focusTaskId: string | null;
+  focusTask: Task | null;
+  setFocusTaskId: (id: string | null) => void;
+  pomoTime: number;
+  pomoRunning: boolean;
+  pomoCount: number;
+  pomoPct: number;
+  phaseColor: string;
+  phaseLabel: string;
+  onToggle: () => void;
+  onReset: () => void;
+  onSkip: () => void;
+  addSubtask: (taskId: string, text: string) => void;
+  toggleSubtask: (taskId: string, subId: string) => void;
+  completeTask: (id: string) => void;
+  // 5-min quick start
+  fiveMinDone: boolean;
+  onContinueFull: () => void;
+  onDismissFiveMin: () => void;
+}
+
+export const Focus = ({
+  activeTasks, focusTaskId, focusTask, setFocusTaskId,
+  pomoTime, pomoRunning, pomoCount, pomoPct, phaseColor, phaseLabel,
+  onToggle, onReset, onSkip,
+  addSubtask, toggleSubtask, completeTask,
+  fiveMinDone, onContinueFull, onDismissFiveMin,
+}: FocusProps) => {
+  const [newStep, setNewStep] = useState("");
+  const [animatedSubs, setAnimatedSubs] = useState<Set<string>>(new Set());
+  const [animatedSubRows, setAnimatedSubRows] = useState<Set<string>>(new Set());
+  const [completeAnim, setCompleteAnim] = useState(false);
+  const [showTaskPicker, setShowTaskPicker] = useState(false);
+
+  const circ = 2 * Math.PI * 100;
+  const dashOff = circ - (pomoPct / 100) * circ;
+
+  const handleToggleSub = useCallback((subId: string, wasDone: boolean) => {
+    if (!focusTaskId) return;
+
+    if (!wasDone) {
+      // Step 1: Add animation classes FIRST
+      setAnimatedSubs(prev => new Set(prev).add(subId));
+      setAnimatedSubRows(prev => new Set(prev).add(subId));
+
+      // Step 2: Toggle data on next frame so browser paints animation start
+      requestAnimationFrame(() => {
+        toggleSubtask(focusTaskId, subId);
+      });
+
+      // Step 3: Clean up
+      setTimeout(() => {
+        setAnimatedSubs(prev => { const n = new Set(prev); n.delete(subId); return n; });
+        setAnimatedSubRows(prev => { const n = new Set(prev); n.delete(subId); return n; });
+      }, 500);
+    } else {
+      toggleSubtask(focusTaskId, subId);
+    }
+  }, [focusTaskId, toggleSubtask]);
+
+  const handleAddStep = () => {
+    if (!newStep.trim() || !focusTaskId) return;
+    addSubtask(focusTaskId, newStep);
+    setNewStep("");
+  };
+
+  const handleComplete = () => {
+    if (!focusTaskId) return;
+    setCompleteAnim(true);
+    // Delay actual completion so animation plays
+    setTimeout(() => {
+      completeTask(focusTaskId);
+      setFocusTaskId(null);
+      onReset();
+      setNewStep("");
+      setCompleteAnim(false);
+    }, 600);
+  };
+
+  const handleSwitch = () => {
+    setFocusTaskId(null);
+    onReset();
+    setNewStep("");
+  };
+
+  // ── Task picker ──
+  if (!focusTaskId) return (
+    <div>
+      <div className="section-title">Pick a task to focus on</div>
+      {activeTasks.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon"><FileText size={36} strokeWidth={1.5} /></div>
+          <div className="empty-state-text">Add tasks first via Brain Dump or Dashboard</div>
+        </div>
+      ) : activeTasks.map(t => (
+        <div key={t.id} className="card" style={{ cursor: "pointer" }} onClick={() => setFocusTaskId(t.id)}>
+          <div className="task-card">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 28 }}>
+              <PIco p={t.priority} size={18} />
+            </div>
+            <div className="task-content">
+              <div className="task-text">{t.text}</div>
+              <div className="task-meta">
+                <span className="badge" style={{ background: (CATEGORIES[t.category] || CATEGORIES.work).bg, color: (CATEGORIES[t.category] || CATEGORIES.work).color }}>
+                  {(CATEGORIES[t.category] || CATEGORIES.work).label}
+                </span>
+                <span className="badge" style={{ background: "var(--accent-bg)", color: "var(--accent)" }}>
+                  <Timer size={10} strokeWidth={2.5} /> {t.pomodorosCompleted}/{t.pomodorosEstimate}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  // ── Active focus session ──
+  return (
+    <div>
+      <div className="focus-task-card">
+        <div className="focus-task-label"><Target size={13} strokeWidth={2.5} /> Currently Working On</div>
+        <div className="focus-task-name">{focusTask?.text}</div>
+      </div>
+
+      <div className="pomo-ring">
+        <svg className="ring-svg" width="240" height="240" viewBox="0 0 240 240">
+          <circle cx="120" cy="120" r="100" fill="none" stroke="var(--border)" strokeWidth="8" />
+          <circle cx="120" cy="120" r="100" fill="none" stroke={phaseColor} strokeWidth="8"
+            strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={dashOff}
+            style={{ transition: "stroke-dashoffset 1s linear" }} />
+        </svg>
+        <div className="time-display">
+          <div className="pomo-time" style={{ color: phaseColor }}>{fmtTime(pomoTime)}</div>
+          <div className="pomo-label">{phaseLabel}</div>
+        </div>
+      </div>
+
+      <div className="pomo-dots">
+        {[0, 1, 2, 3].map(i => <div key={i} className={`pomo-dot ${i < pomoCount % 4 ? "filled" : ""}`} />)}
+      </div>
+
+      <div className="pomo-controls">
+        <button className="btn btn-secondary" onClick={onReset}><RotateCcw size={15} /> Reset</button>
+        <button className="btn btn-primary" style={{ minWidth: 110 }} onClick={onToggle}>
+          {pomoRunning ? <><Pause size={15} /> Pause</> : <><Play size={15} /> Start</>}
+        </button>
+        <button className="btn btn-secondary" onClick={onSkip}><SkipForward size={15} /> Skip</button>
+      </div>
+
+      {/* Steps Breakdown */}
+      {focusTask && (
+        <div className="focus-steps-section">
+          <div className="focus-steps-header">
+            <div className="focus-steps-title"><ListChecks size={16} strokeWidth={2.2} /> Steps</div>
+            {focusTask.subtasks.length > 0 && (
+              <div className="focus-steps-progress">
+                <span className="done-count">{focusTask.subtasks.filter(s => s.done).length}</span>/{focusTask.subtasks.length}
+              </div>
+            )}
+          </div>
+
+          {focusTask.subtasks.length > 0 ? (
+            <>
+              {focusTask.subtasks.map(sub => {
+                const isPopping = animatedSubs.has(sub.id);
+                const isRowLit = animatedSubRows.has(sub.id);
+                return (
+                  <div className={`subtask-item ${isRowLit ? "anim-row-flash" : ""}`} key={sub.id} style={{ padding: "6px 0" }}>
+                    <button
+                      className={`subtask-check ${sub.done ? "done" : ""} ${isPopping ? "anim-pop" : ""}`}
+                      onClick={() => handleToggleSub(sub.id, sub.done)}
+                    >
+                      {sub.done && <Check size={10} strokeWidth={3} />}
+                    </button>
+                    <span className={sub.done && !isPopping ? "subtask-text-done" : ""}>{sub.text}</span>
+                  </div>
+                );
+              })}
+              <div className="progress-bar-bg" style={{ marginTop: 8, marginBottom: 8 }}>
+                <div className="progress-bar-fill" style={{ width: `${(focusTask.subtasks.filter(s => s.done).length / focusTask.subtasks.length) * 100}%`, background: "var(--success)" }} />
+              </div>
+            </>
+          ) : (
+            <p style={{ fontSize: 12, color: "var(--text-3)", marginBottom: 10, lineHeight: 1.4 }}>
+              Break this task into smaller steps to make it easier to work through.
+            </p>
+          )}
+
+          <div className="subtask-input-row">
+            <input
+              placeholder={focusTask.subtasks.length === 0 ? "Add your first step..." : "Add another step..."}
+              value={newStep} onChange={e => setNewStep(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") handleAddStep(); }}
+              style={{ fontSize: 13, padding: "8px 12px" }}
+            />
+            <button className="btn btn-primary btn-sm" onClick={handleAddStep}><Plus size={14} /></button>
+          </div>
+        </div>
+      )}
+
+      {/* Actions */}
+      <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
+        <button
+          className={`focus-complete-btn ${completeAnim ? "anim-done" : ""}`}
+          onClick={handleComplete}
+        >
+          <CheckCircle2 size={18} strokeWidth={2.2} /> {completeAnim ? "Done!" : "Complete Task"}
+        </button>
+      </div>
+      <button className="btn-ghost" style={{ marginTop: 12, display: "flex", width: "100%", justifyContent: "center" }} onClick={handleSwitch}>
+        <ArrowLeft size={14} /> Switch Task
+      </button>
+
+      {/* 5-Minute Quick Start Completion Prompt */}
+      {fiveMinDone && (
+        <div className="modal-overlay" onClick={() => { onDismissFiveMin(); setShowTaskPicker(false); }}>
+          <div className="fivemin-modal" onClick={e => e.stopPropagation()}>
+            {!showTaskPicker ? (
+              <>
+                <div className="fivemin-celebration">
+                  <div className="fivemin-sparkle"><Sparkles size={32} strokeWidth={1.8} /></div>
+                </div>
+                <div className="fivemin-title">You did it!</div>
+                <div className="fivemin-message">
+                  5 minutes down — and you showed up. That's the hardest part.
+                  Want to ride the momentum?
+                </div>
+                <button className="fivemin-continue" onClick={() => setShowTaskPicker(true)}>
+                  <Rocket size={18} strokeWidth={2} /> Keep going — pick a task
+                </button>
+                <button className="fivemin-done" onClick={() => { onDismissFiveMin(); setShowTaskPicker(false); }}>
+                  That's enough for now — take a break
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="fivemin-title" style={{ fontSize: 18 }}>What do you want to focus on?</div>
+                <div className="fivemin-message" style={{ marginBottom: 16 }}>
+                  Pick any task — you've already warmed up.
+                </div>
+                <div className="fivemin-tasklist">
+                  {activeTasks.map(t => {
+                    const cat = CATEGORIES[t.category] || CATEGORIES.work;
+                    return (
+                      <button
+                        key={t.id}
+                        className="fivemin-task-option"
+                        onClick={() => {
+                          setFocusTaskId(t.id);
+                          onContinueFull();
+                          setShowTaskPicker(false);
+                        }}
+                      >
+                        <PIco p={t.priority} size={15} />
+                        <div style={{ flex: 1, textAlign: "left" }}>
+                          <div style={{ fontSize: 13, fontWeight: 600 }}>{t.text}</div>
+                          <div style={{ fontSize: 11, color: cat.color }}>{cat.label}</div>
+                        </div>
+                        <Play size={14} color="var(--accent)" />
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  className="fivemin-done"
+                  style={{ marginTop: 10 }}
+                  onClick={() => { onDismissFiveMin(); setShowTaskPicker(false); }}
+                >
+                  Actually, I'll take a break
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+</file>
+
+<file path="src/App.tsx">
+import { useState, useCallback, useEffect, useRef } from "react";
+import { Home, Brain, CalendarDays, Timer, Trophy, Flame, Star } from "lucide-react";
+import type { Tab, TimeBlock } from "./types";
+import { styles } from "./styles";
+import { useTasks } from "./hooks/useTasks";
+import { usePomodoro } from "./hooks/usePomodoro";
+import { useRewards } from "./hooks/useRewards";
+import { useGoogleCalendar } from "./hooks/useGoogleCalendar";
+import { useLocalStorage } from "./hooks/useLocalStorage";
+import { useStreak } from "./hooks/useStreak";
+import { useUserProfile } from "./hooks/useUserProfile";
+import { TetherLogo } from "./components/Icons";
+import { Dashboard } from "./components/Dashboard";
+import { BrainDump } from "./components/BrainDump";
+import { Schedule } from "./components/Schedule";
+import { Focus } from "./components/Focus";
+import { Rewards } from "./components/Rewards";
+import { MorningWelcome } from "./components/MorningWelcome";
+import { Onboarding } from "./components/Onboarding";
+
+const getToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export default function TetherApp() {
+  const [tab, setTab] = useState<Tab>("dashboard");
+  const today = getToday();
+
+  // ── Morning welcome — show once per day ──
+  const [lastWelcomeDate, setLastWelcomeDate] = useLocalStorage<string>("tether:lastWelcomeDate", "");
+  const [showMorning, setShowMorning] = useState(() => lastWelcomeDate !== getToday());
+
+  const dismissMorning = useCallback(() => {
+    setLastWelcomeDate(today);
+    setShowMorning(false);
+  }, [today, setLastWelcomeDate]);
+
+  // ── Core hooks ──
+  const {
+    tasks, activeTasks, doneTasks, totalPoints,
+    addTask, completeTask: rawComplete, uncompleteTask,
+    addSubtask, toggleSubtask, incrementPomodoro,
+  } = useTasks();
+
+  const streakHook = useStreak();
+  const userProfile = useUserProfile();
+
+  // ── Show onboarding for new users (before anything else) ──
+  if (userProfile.isNewUser) {
+    return (
+      <>
+        <style>{styles}</style>
+        <Onboarding
+          name={userProfile.profile.name}
+          goals={userProfile.profile.goals}
+          onSetName={userProfile.setName}
+          onSetGoals={userProfile.setGoals}
+          onComplete={userProfile.completeOnboarding}
+        />
+      </>
+    );
+  }
+
+  const completeTask = useCallback((id: string) => {
+    rawComplete(id);
+    streakHook.recordActivity();
+  }, [rawComplete, streakHook.recordActivity]);
+
+  const [focusTaskId, setFocusTaskId] = useLocalStorage<string | null>("tether:focusTaskId", null);
+  const focusTask = tasks.find(t => t.id === focusTaskId) || null;
+
+  const pomo = usePomodoro({
+    onWorkComplete: useCallback(() => {
+      if (focusTaskId) incrementPomodoro(focusTaskId);
+    }, [focusTaskId, incrementPomodoro]),
+  });
+
+  const [timeBlocks, setTimeBlocks] = useLocalStorage<TimeBlock[]>("tether:timeBlocks", []);
+  const sortedBlocks = [...timeBlocks].sort((a, b) => (a.startHour * 60 + a.startMin) - (b.startHour * 60 + b.startMin));
+  const scheduledIds = new Set(timeBlocks.filter(b => b.taskId).map(b => b.taskId));
+  const unscheduledTasks = activeTasks.filter(t => !scheduledIds.has(t.id));
+
+  const rewardHook = useRewards(totalPoints);
+  const availablePoints = totalPoints - rewardHook.spentPoints;
+
+  // ── Google Calendar ──
+  const gcal = useGoogleCalendar();
+
+  // ── Brain dump tracking ──
+  const [dumpLog, setDumpLog] = useLocalStorage<{ date: string; count: number }>("tether:dumpLog", { date: "", count: 0 });
+  const dumpsToday = dumpLog.date === today ? dumpLog.count : 0;
+
+  const recordDump = useCallback(() => {
+    const t = getToday();
+    setDumpLog(prev => prev.date === t
+      ? { date: t, count: prev.count + 1 }
+      : { date: t, count: 1 }
+    );
+  }, [setDumpLog]);
+
+  // ── Points animation ──
+  const [pointsAnim, setPointsAnim] = useState(false);
+  const prevPoints = useRef(availablePoints);
+  useEffect(() => {
+    if (availablePoints > prevPoints.current) {
+      setPointsAnim(true);
+      const t = setTimeout(() => setPointsAnim(false), 600);
+      return () => clearTimeout(t);
+    }
+    prevPoints.current = availablePoints;
+  }, [availablePoints]);
+
+  // ── Shared helpers ──
+  const scheduleFromTask = useCallback(() => { setTab("timeblock"); }, []);
+
+  const handleStartFiveMin = useCallback((taskId: string) => {
+    setFocusTaskId(taskId);
+    pomo.startFiveMin();
+    setTab("focus");
+  }, [setFocusTaskId, pomo]);
+
+  // ── Tab config ──
+  const tabItems: { key: Tab; Icon: React.ComponentType<any>; label: string }[] = [
+    { key: "dashboard", Icon: Home, label: "Home" },
+    { key: "braindump", Icon: Brain, label: "Dump" },
+    { key: "timeblock", Icon: CalendarDays, label: "Schedule" },
+    { key: "focus", Icon: Timer, label: "Focus" },
+    { key: "rewards", Icon: Trophy, label: "Rewards" },
+  ];
+
+  return (
+    <>
+      <style>{styles}</style>
+
+      {/* Morning Welcome Overlay */}
+      {showMorning && (
+        <MorningWelcome
+          streak={streakHook.current}
+          activeTasks={activeTasks.length}
+          userName={userProfile.profile.name}
+          onBrainDump={() => { dismissMorning(); setTab("braindump"); }}
+          onDashboard={dismissMorning}
+        />
+      )}
+
+      <div className="app">
+        {/* Header */}
+        <div className="header">
+          <TetherLogo />
+          <div className="header-pills">
+            <div className="pill pill-streak"><Flame size={14} strokeWidth={2.5} /> {streakHook.current}d</div>
+            <div className={`pill pill-points ${pointsAnim ? "anim-earned" : ""}`}><Star size={14} strokeWidth={2.5} /> {availablePoints}</div>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="content">
+          {tab === "dashboard" && (
+            <Dashboard
+              tasks={tasks} activeTasks={activeTasks} doneTasks={doneTasks}
+              pomoCount={pomo.count} availablePoints={availablePoints}
+              scheduledIds={scheduledIds} setTab={setTab}
+              addTask={addTask} completeTask={completeTask} uncompleteTask={uncompleteTask}
+              addSubtask={addSubtask} toggleSubtask={toggleSubtask}
+              scheduleFromTask={scheduleFromTask}
+              streak={streakHook.current} longestStreak={streakHook.longest}
+              isActiveToday={streakHook.isActiveToday}
+              onStartFiveMin={handleStartFiveMin}
+              dumpsToday={dumpsToday}
+              userName={userProfile.profile.name}
+            />
+          )}
+
+          {tab === "braindump" && (
+            <BrainDump
+              addTask={addTask}
+              onDumpComplete={recordDump}
+              onStartFocus={() => setTab("focus")}
+              onGoHome={() => setTab("dashboard")}
+            />
+          )}
+
+          {tab === "timeblock" && (
+            <Schedule
+              activeTasks={activeTasks} tasks={tasks}
+              timeBlocks={timeBlocks} setTimeBlocks={setTimeBlocks}
+              unscheduledTasks={unscheduledTasks} sortedBlocks={sortedBlocks}
+              calendarEvents={gcal.events} allDayEvents={gcal.allDayEvents}
+              calConnected={gcal.connected} calLoading={gcal.loading}
+              calError={gcal.error} calAvailable={gcal.available}
+              calConnect={gcal.connect} calDisconnect={gcal.disconnect}
+              calRefresh={gcal.refresh} calMissingConfig={gcal.missingConfig}
+            />
+          )}
+
+          {tab === "focus" && (
+            <Focus
+              activeTasks={activeTasks}
+              focusTaskId={focusTaskId} focusTask={focusTask}
+              setFocusTaskId={setFocusTaskId}
+              pomoTime={pomo.time} pomoRunning={pomo.running}
+              pomoCount={pomo.count} pomoPct={pomo.progress}
+              phaseColor={pomo.phaseColor} phaseLabel={pomo.phaseLabel}
+              onToggle={pomo.toggle} onReset={pomo.reset} onSkip={pomo.skip}
+              addSubtask={addSubtask} toggleSubtask={toggleSubtask}
+              completeTask={completeTask}
+              fiveMinDone={pomo.fiveMinDone}
+              onContinueFull={pomo.continueFull}
+              onDismissFiveMin={pomo.dismissFiveMin}
+            />
+          )}
+
+          {tab === "rewards" && (
+            <Rewards
+              availablePoints={availablePoints}
+              totalPoints={totalPoints}
+              spentPoints={rewardHook.spentPoints}
+              rewards={rewardHook.rewards}
+              editingId={rewardHook.editingId} editCost={rewardHook.editCost} setEditCost={rewardHook.setEditCost}
+              showForm={rewardHook.showForm} setShowForm={rewardHook.setShowForm}
+              newName={rewardHook.newName} setNewName={rewardHook.setNewName}
+              newCost={rewardHook.newCost} setNewCost={rewardHook.setNewCost}
+              newIcon={rewardHook.newIcon} setNewIcon={rewardHook.setNewIcon}
+              claim={rewardHook.claim} resetClaim={rewardHook.resetClaim}
+              remove={rewardHook.remove} startEdit={rewardHook.startEdit}
+              saveEdit={rewardHook.saveEdit} addCustom={rewardHook.addCustom}
+            />
+          )}
+        </div>
+
+        {/* Tab Bar */}
+        <div className="tab-bar">
+          {tabItems.map(({ key, Icon, label }) => (
+            <button key={key} className={`tab-btn ${tab === key ? "active" : ""}`} onClick={() => setTab(key)}>
+              <span className="tab-icon"><Icon size={22} strokeWidth={tab === key ? 2.2 : 1.8} /></span>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+</file>
+
+<file path="src/styles.ts">
+/** Ocean-themed CSS for Tether. Injected via <style> tag in App. */
+export const styles = `
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{--bg:#F5F9FD;--surface:#FFFFFF;--surface-2:#EDF4FB;--border:#C9D9EA;--text:#1A2B3F;--text-2:#5A7088;--text-3:#8FA3B8;--accent:#0C8CE9;--accent-hover:#0A74C4;--accent-bg:#EBF5FF;--accent-2:#06A5B4;--accent-2-bg:#E8FAFE;--success:#0D9488;--success-bg:#EDFCF9;--warning:#D4870E;--warning-bg:#FFF9EB;--radius:16px;--radius-sm:10px;--radius-xs:6px;--shadow:0 1px 3px rgba(12,44,72,.04),0 4px 14px rgba(12,44,72,.03);--shadow-lg:0 4px 18px rgba(12,44,72,.06),0 12px 36px rgba(12,44,72,.04)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+
+/* ── App Shell ── */
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.header{padding:20px 20px 12px;display:flex;align-items:center;justify-content:space-between}
+.content{flex:1;padding:0 20px 100px;overflow-y:auto}
+.tab-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;justify-content:space-around;background:var(--surface);border-top:1px solid var(--border);padding:6px 0;padding-bottom:max(6px,env(safe-area-inset-bottom));z-index:100}
+.tab-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--text-3);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;cursor:pointer;padding:4px 12px;border-radius:12px;transition:all .2s}
+.tab-btn.active{color:var(--accent)}
+.tab-btn .tab-icon{transition:transform .2s}
+.tab-btn.active .tab-icon{transform:scale(1.12)}
+
+/* ── Logo ── */
+.tether-logo-text{font-family:'DM Sans',sans-serif;font-size:26px;font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,#0C8CE9 0%,#0670B8 50%,#06A5B4 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.tether-logo-line{position:absolute;left:3px;right:1px;top:48%;height:3px;background:var(--bg);border-radius:2px}
+.tether-logo-thread{position:absolute;left:5px;right:3px;top:48%;height:1px;background:linear-gradient(90deg,#0C8CE9,#06A5B4);opacity:.25;transform:translateY(.5px)}
+
+/* ── Header Pills ── */
+.header-pills{display:flex;gap:8px;align-items:center}
+.pill{display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-weight:600;font-size:13px}
+.pill-streak{background:var(--accent-bg);color:var(--accent)}
+.pill-points{background:var(--warning-bg);color:var(--warning)}
+
+/* ── Shared ── */
+.section-title{font-size:17px;font-weight:700;margin:20px 0 12px;letter-spacing:-.3px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow);transition:box-shadow .2s ease}
+.card:hover{box-shadow:var(--shadow-lg)}
+.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:3px}
+.category-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ── Tasks ── */
+.task-card{display:flex;gap:12px;align-items:flex-start}
+.task-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);cursor:pointer;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:background .2s ease,border-color .2s ease,color .2s ease;background:none;color:white}
+.task-check:hover{border-color:var(--success);background:var(--success-bg)}
+.task-check.done{background:var(--success);border-color:var(--success)}
+.task-check.done:hover{background:var(--warning);border-color:var(--warning)}
+.task-content{flex:1;min-width:0}
+.task-text{font-size:14px;font-weight:500;line-height:1.4;word-wrap:break-word}
+.task-text.done{text-decoration:line-through;color:var(--text-3)}
+.task-meta{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
+.sched-btn-inline{background:none;border:none;cursor:pointer;color:var(--text-3);padding:2px;border-radius:6px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.sched-btn-inline:hover{color:var(--accent);background:var(--accent-bg)}
+
+/* ── Subtasks ── */
+.subtask-area{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.subtask-item{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;color:var(--text-2)}
+.subtask-check{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border);cursor:pointer;background:none;display:flex;align-items:center;justify-content:center;color:white;flex-shrink:0;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.subtask-check.done{background:var(--success);border-color:var(--success)}
+.subtask-input-row{display:flex;gap:6px;margin-top:6px}
+.expand-btn{background:none;border:none;color:var(--accent);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;padding:2px 0;display:inline-flex;align-items:center;gap:4px}
+.progress-bar-bg{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:6px}
+.progress-bar-fill{height:100%;border-radius:2px;transition:width .3s}
+
+/* ── Form Elements ── */
+input,textarea{font-family:'DM Sans',sans-serif;font-size:14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;background:var(--surface);color:var(--text);width:100%;outline:none;transition:all .2s}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(12,140,233,.08)}
+select{font-family:'DM Sans',sans-serif;font-size:14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;background:var(--surface);color:var(--text);width:100%;outline:none;cursor:pointer}
+.btn{font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;border:none;border-radius:var(--radius-sm);padding:10px 20px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn-primary{background:var(--accent);color:white}
+.btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.btn-secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--border)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-ghost{background:none;color:var(--text-2);border:none;padding:6px 10px;font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;display:inline-flex;align-items:center;gap:4px}
+.btn-ghost:hover{color:var(--text)}
+
+/* ── Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(12,44,72,.25);display:flex;align-items:flex-end;justify-content:center;z-index:200;animation:fadeIn .15s;backdrop-filter:blur(2px)}
+.modal-sheet{background:var(--surface);border-radius:20px 20px 0 0;padding:24px 20px;width:100%;max-width:480px;max-height:80vh;overflow-y:auto;animation:slideUp .25s ease-out}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:16px}
+.form-group{margin-bottom:14px}
+.form-label{font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:6px;display:block}
+.form-row{display:flex;gap:10px}
+
+/* ── Empty State ── */
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-3)}
+.empty-state-icon{margin-bottom:10px;display:flex;justify-content:center}
+.empty-state-text{font-size:14px;font-weight:500}
+
+/* ── Pomodoro ── */
+.pomo-ring{position:relative;width:240px;height:240px;margin:24px auto}
+.pomo-ring>svg.ring-svg{transform:rotate(-90deg)}
+.pomo-ring .time-display{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.pomo-time{font-family:'JetBrains Mono',monospace;font-size:42px;font-weight:500;letter-spacing:-1px}
+.pomo-label{font-size:13px;color:var(--text-2);font-weight:500;margin-top:2px}
+.pomo-controls{display:flex;justify-content:center;gap:12px;margin-top:16px}
+.pomo-dots{display:flex;justify-content:center;gap:8px;margin-top:16px}
+.pomo-dot{width:10px;height:10px;border-radius:50%;background:var(--border);transition:background .2s}
+.pomo-dot.filled{background:var(--accent)}
+
+/* ── Focus Steps ── */
+.focus-task-card{background:var(--accent-bg);border:1.5px solid var(--accent);border-radius:var(--radius);padding:14px;margin-bottom:16px;text-align:center}
+.focus-task-label{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;justify-content:center;gap:5px}
+.focus-task-name{font-size:16px;font-weight:700;margin-top:4px}
+.focus-complete-btn{flex:1;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;border:2px solid var(--success);border-radius:var(--radius-sm);padding:12px 16px;cursor:pointer;transition:background .2s ease,color .2s ease,border-color .2s ease;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--success-bg);color:var(--success)}
+.focus-complete-btn:hover{background:var(--success);color:white;transform:translateY(-1px);box-shadow:0 4px 12px rgba(13,148,136,.2)}
+.focus-steps-section{margin-top:24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.focus-steps-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.focus-steps-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.focus-steps-progress{font-size:12px;font-weight:600;color:var(--text-3)}
+.focus-steps-progress .done-count{color:var(--success)}
+
+/* ── Time Blocks ── */
+.hour-row{display:flex;align-items:flex-start;min-height:48px;border-top:1px solid var(--border);position:relative}
+.hour-label{width:50px;font-size:11px;color:var(--text-3);font-weight:500;padding-top:4px;flex-shrink:0;font-family:'JetBrains Mono',monospace}
+.hour-content{flex:1;position:relative;min-height:48px}
+.block-chip{position:absolute;left:0;right:8px;border-radius:var(--radius-xs);padding:6px 10px;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:default;display:flex;align-items:center;justify-content:space-between}
+.block-chip .remove-block{background:none;border:none;cursor:pointer;opacity:.4;padding:0 2px;display:flex;align-items:center}
+.block-chip .remove-block:hover{opacity:1}
+
+/* ── Brain Dump ── */
+.dump-item{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px}
+.dump-item-text{flex:1;font-size:14px}
+.priority-btns{display:flex;gap:4px}
+.priority-btn{font-size:11px;font-weight:600;padding:4px 10px;border-radius:12px;border:1.5px solid;cursor:pointer;background:white;font-family:'DM Sans',sans-serif;transition:all .15s;display:inline-flex;align-items:center;gap:3px}
+.priority-btn:disabled{opacity:.25;cursor:not-allowed}
+.priority-btn:not(:disabled):hover{transform:scale(1.05)}
+.slots-info{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.slot-badge{font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;display:flex;align-items:center;gap:5px}
+
+/* ── Rewards ── */
+.reward-card{display:flex;align-items:center;gap:12px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;box-shadow:var(--shadow)}
+.reward-icon-box{width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:var(--surface-2);border-radius:12px;flex-shrink:0;color:var(--text-2)}
+.reward-info{flex:1;min-width:0}
+.reward-name{font-size:14px;font-weight:600}
+.reward-cost{font-size:12px;color:var(--text-2);display:flex;align-items:center;gap:3px}
+.claim-btn{font-family:'DM Sans',sans-serif;font-weight:600;font-size:12px;padding:6px 14px;border-radius:20px;border:none;cursor:pointer;transition:all .2s;flex-shrink:0;display:inline-flex;align-items:center;gap:4px}
+.claim-btn.available{background:var(--success);color:white}
+.claim-btn.available:hover{background:#0B7E74}
+.claim-btn.claimed{background:var(--success-bg);color:var(--success)}
+.claim-btn.locked{background:var(--surface-2);color:var(--text-3);cursor:not-allowed}
+.reward-actions{display:flex;gap:4px;flex-shrink:0;align-items:center}
+.reward-action-btn{width:28px;height:28px;border-radius:8px;border:none;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-3);transition:all .15s}
+.reward-action-btn:hover{background:var(--surface-2);color:var(--text-2)}
+.reward-action-btn.del:hover{background:#FEE2E2;color:#E04A4A}
+.reward-edit-cost{display:flex;align-items:center;gap:6px;margin-top:4px}
+.reward-edit-cost input{width:70px;padding:4px 8px;font-size:12px;border-radius:6px;text-align:center}
+.reward-edit-cost button{font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:none;cursor:pointer;background:var(--accent);color:white}
+.icon-picker{display:flex;gap:6px;flex-wrap:wrap}
+.icon-pick-btn{width:40px;height:40px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-2);transition:all .15s}
+.icon-pick-btn.selected{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+
+/* ── Dashboard Enhanced ── */
+.welcome-card{background:linear-gradient(155deg,#EBF5FF 0%,#E0F2FE 35%,#E8FAFE 70%,#EDFCF9 100%);border:1.5px solid #B8D9F0;border-radius:var(--radius);padding:24px 20px;margin-bottom:16px;text-align:center;position:relative;overflow:hidden}
+.welcome-card::before{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;background:radial-gradient(circle,rgba(12,140,233,.07),transparent 70%);border-radius:50%}
+.welcome-card::after{content:'';position:absolute;bottom:-30px;left:-30px;width:100px;height:100px;background:radial-gradient(circle,rgba(6,165,180,.06),transparent 70%);border-radius:50%}
+.welcome-greeting{font-size:20px;font-weight:800;letter-spacing:-.4px;color:var(--text);margin-bottom:4px;position:relative}
+.welcome-sub{font-size:13px;color:var(--text-2);font-weight:400;line-height:1.5;position:relative}
+.quick-add-bar{display:flex;gap:8px;margin-bottom:16px;align-items:stretch}
+.quick-add-input-wrap{flex:1;position:relative;display:flex;align-items:center}
+.quick-add-input-wrap input{padding-right:42px;border-radius:14px;height:46px}
+.quick-add-send{position:absolute;right:6px;width:34px;height:34px;border-radius:10px;border:none;background:var(--accent);color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;opacity:.35}
+.quick-add-send.has-text{opacity:1}
+.quick-add-send.has-text:hover{background:var(--accent-hover);transform:scale(1.05)}
+.quick-opt-btn{width:46px;height:46px;border-radius:14px;border:1.5px solid var(--border);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.quick-opt-btn:hover{border-color:var(--accent)}
+.quick-dropdown{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;animation:fadeIn .12s;align-items:center}
+.quick-dropdown-label{font-size:11px;font-weight:600;color:var(--text-3);margin-right:4px}
+.quick-chip{font-size:11px;font-weight:600;padding:5px 12px;border-radius:20px;border:1.5px solid;cursor:pointer;background:white;font-family:'DM Sans',sans-serif;transition:all .15s;display:inline-flex;align-items:center;gap:3px}
+.quick-chip:hover{transform:scale(1.04)}
+.action-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.action-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px 14px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;gap:8px;text-align:left}
+.action-card:hover{border-color:var(--accent);box-shadow:var(--shadow-lg);transform:translateY(-2px)}
+.action-card-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.action-card-title{font-size:13px;font-weight:700;letter-spacing:-.2px}
+.action-card-desc{font-size:11px;color:var(--text-2);line-height:1.4}
+.action-card-arrow{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:600;margin-top:auto}
+.stats-row{display:flex;gap:8px;margin-bottom:16px}
+.stat-mini{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;align-items:center;gap:8px}
+.stat-mini-value{font-size:18px;font-weight:800;letter-spacing:-.3px}
+.stat-mini-label{font-size:10px;color:var(--text-3);font-weight:500}
+
+/* ── Unscheduled Tray ── */
+.unsched-tray{margin-bottom:16px}
+.unsched-header{display:flex;align-items:center;margin-bottom:8px}
+.unsched-title{font-size:13px;font-weight:600;color:var(--text-2);display:flex;align-items:center;gap:5px}
+.unsched-count{background:var(--accent-bg);color:var(--accent);font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px}
+.unsched-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.unsched-scroll::-webkit-scrollbar{display:none}
+.unsched-card{flex-shrink:0;width:180px;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:12px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;gap:8px}
+.unsched-card:hover{border-color:var(--accent);box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+.unsched-card-text{font-size:13px;font-weight:500;line-height:1.3;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.unsched-card-action{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--accent);margin-top:auto}
+
+@media(min-width:768px){.app{border-left:1px solid var(--border);border-right:1px solid var(--border)}}
+
+/* ── Daily Progress Ring ── */
+.daily-ring-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 16px 14px;margin-bottom:16px;box-shadow:var(--shadow)
+}
+.daily-ring-layout{display:flex;align-items:center;gap:16px}
+.daily-ring-svg-wrap{position:relative;flex-shrink:0;width:160px;height:160px}
+.daily-ring-center{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center
+}
+.daily-ring-pct{font-size:28px;font-weight:800;letter-spacing:-1px;color:var(--text);line-height:1}
+.daily-ring-label{font-size:11px;color:var(--text-3);font-weight:500;margin-top:2px}
+.daily-ring-arc{
+  transition:stroke-dashoffset 0.8s cubic-bezier(0.34,1.56,0.64,1);
+}
+.daily-ring-details{flex:1;min-width:0}
+.daily-ring-legend{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.ring-legend-item{display:flex;align-items:center;gap:6px;font-size:12px}
+.ring-legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ring-legend-text{color:var(--text-2);font-weight:500;flex:1}
+.ring-legend-value{font-weight:700;font-size:13px;color:var(--text);font-family:'JetBrains Mono',monospace}
+
+.daily-streak-box{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;
+  background:linear-gradient(135deg,var(--accent-bg),#E0F2FE);
+  border-radius:10px;border:1px solid rgba(12,140,233,0.1)
+}
+.daily-streak-flame{flex-shrink:0;display:flex;align-items:center}
+.daily-streak-count{font-size:13px;font-weight:700;color:var(--text);line-height:1.2}
+.daily-streak-sub{font-size:10px;color:var(--text-2);font-weight:400;margin-top:1px}
+.daily-streak-best{
+  margin-left:auto;flex-shrink:0;display:flex;align-items:center;gap:3px;
+  font-size:11px;font-weight:700;color:var(--warning);
+  background:var(--warning-bg);padding:2px 8px;border-radius:8px
+}
+
+.daily-ring-motivation{
+  text-align:center;font-size:12px;font-weight:500;color:var(--text-2);
+  margin-top:10px;padding-top:10px;border-top:1px solid var(--border)
+}
+
+/* ── "Just 5 Minutes" Button ── */
+.just5-btn{
+  width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;
+  background:linear-gradient(135deg,#EDFCF9,#E0FAF5);
+  border:1.5px solid rgba(13,148,136,0.2);border-radius:var(--radius);
+  cursor:pointer;transition:all .2s;margin-bottom:16px;
+  font-family:'DM Sans',sans-serif;text-align:left;color:var(--text)
+}
+.just5-btn:hover{
+  border-color:var(--success);box-shadow:0 4px 16px rgba(13,148,136,0.1);
+  transform:translateY(-1px)
+}
+.just5-icon{
+  width:40px;height:40px;border-radius:12px;background:var(--success);
+  display:flex;align-items:center;justify-content:center;color:white;flex-shrink:0
+}
+.just5-title{font-size:14px;font-weight:700;color:var(--success)}
+.just5-desc{font-size:11px;color:var(--text-2);margin-top:1px}
+.just5-task{font-size:11px;color:var(--text-3);margin-top:3px;font-style:italic}
+
+/* ── 5-Min Completion Modal ── */
+.fivemin-modal{
+  background:var(--surface);border-radius:24px 24px 0 0;padding:32px 24px 28px;
+  width:100%;max-width:480px;text-align:center;animation:slideUp .3s cubic-bezier(0.34,1.2,0.64,1)
+}
+.fivemin-celebration{
+  display:flex;justify-content:center;margin-bottom:16px
+}
+.fivemin-sparkle{
+  width:64px;height:64px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent-bg),#E0F2FE);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--accent);animation:fiveMinPop .5s cubic-bezier(0.34,1.56,0.64,1)
+}
+@keyframes fiveMinPop{
+  0%{transform:scale(0) rotate(-20deg);opacity:0}
+  60%{transform:scale(1.2) rotate(5deg);opacity:1}
+  100%{transform:scale(1) rotate(0deg);opacity:1}
+}
+.fivemin-title{
+  font-size:22px;font-weight:800;letter-spacing:-.5px;color:var(--text);margin-bottom:6px
+}
+.fivemin-message{
+  font-size:14px;color:var(--text-2);line-height:1.5;margin-bottom:24px;
+  max-width:300px;margin-left:auto;margin-right:auto
+}
+.fivemin-continue{
+  width:100%;padding:14px 20px;border-radius:var(--radius-sm);border:none;
+  background:var(--accent);color:white;font-family:'DM Sans',sans-serif;
+  font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;gap:8px;transition:all .2s;margin-bottom:10px
+}
+.fivemin-continue:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.fivemin-done{
+  width:100%;padding:10px 20px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--border);background:transparent;color:var(--text-2);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .2s
+}
+.fivemin-done:hover{border-color:var(--text-3);color:var(--text)}
+
+.fivemin-tasklist{
+  display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;
+  margin-bottom:4px;padding:2px 0
+}
+.fivemin-task-option{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;
+  background:var(--surface-2);border:1.5px solid var(--border);border-radius:12px;
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;
+  text-align:left;color:var(--text)
+}
+.fivemin-task-option:hover{
+  border-color:var(--accent);background:var(--accent-bg);transform:translateY(-1px);
+  box-shadow:0 2px 8px rgba(12,140,233,.08)
+}
+
+/* ── Onboarding ── */
+.onboard-overlay{
+  position:fixed;inset:0;z-index:400;
+  background:linear-gradient(180deg,#EBF5FF 0%,var(--bg) 100%);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  animation:morningFadeIn .4s ease-out
+}
+.onboard-container{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center}
+.onboard-dots{display:flex;gap:6px;margin-bottom:24px}
+.onboard-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .3s}
+.onboard-dot.filled{background:var(--accent);opacity:0.4}
+.onboard-dot.active{background:var(--accent);opacity:1;width:20px;border-radius:4px}
+.onboard-step{
+  background:var(--surface);border-radius:24px;padding:36px 28px 28px;
+  box-shadow:0 8px 40px rgba(12,44,72,0.08);text-align:center;width:100%;
+  animation:morningSlideUp .4s cubic-bezier(0.34,1.2,0.64,1) both
+}
+.onboard-welcome{padding-top:48px}
+.onboard-logo-wrap{display:flex;justify-content:center;margin-bottom:20px;transform:scale(1.3)}
+.onboard-hero-text{font-size:20px;font-weight:800;letter-spacing:-.5px;color:var(--text);margin-bottom:8px;line-height:1.3}
+.onboard-sub-text{font-size:14px;color:var(--text-2);line-height:1.6;max-width:320px;margin:0 auto 28px}
+.onboard-step-icon{
+  width:56px;height:56px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;margin:0 auto 16px;
+  animation:morningIconPop .4s .1s cubic-bezier(0.34,1.56,0.64,1) both
+}
+.onboard-title{font-size:20px;font-weight:800;letter-spacing:-.4px;color:var(--text);margin-bottom:6px}
+.onboard-desc{font-size:14px;color:var(--text-2);line-height:1.6;max-width:320px;margin:0 auto 20px}
+.onboard-name-input{
+  width:100%;max-width:280px;text-align:center;font-size:18px;font-weight:600;
+  padding:14px 20px;border-radius:16px;border:2px solid var(--border);
+  background:var(--surface-2);margin:0 auto;display:block;transition:all .2s
+}
+.onboard-name-input:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 4px rgba(12,140,233,0.08)}
+.onboard-goals{display:flex;flex-direction:column;gap:8px;text-align:left}
+.onboard-goal{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;
+  background:var(--surface-2);border:1.5px solid var(--border);border-radius:14px;
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;color:var(--text)
+}
+.onboard-goal:hover{border-color:var(--accent);background:var(--accent-bg)}
+.onboard-goal.selected{border-color:var(--accent);background:var(--accent-bg)}
+.onboard-goal-icon{
+  width:36px;height:36px;border-radius:10px;background:var(--surface);
+  display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0
+}
+.onboard-goal.selected .onboard-goal-icon{background:var(--accent);color:white}
+.onboard-goal-info{flex:1}
+.onboard-goal-label{font-size:13px;font-weight:700}
+.onboard-goal-desc{font-size:11px;color:var(--text-2);margin-top:1px}
+.onboard-goal-check{
+  width:24px;height:24px;border-radius:50%;background:var(--accent);color:white;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  animation:morningIconPop .25s cubic-bezier(0.34,1.56,0.64,1)
+}
+.onboard-tour-badge{
+  font-size:11px;font-weight:600;color:var(--accent);background:var(--accent-bg);
+  padding:4px 12px;border-radius:20px;display:inline-block;margin-bottom:12px
+}
+.onboard-tip{
+  display:flex;align-items:center;gap:6px;padding:10px 14px;
+  background:var(--warning-bg);border-radius:10px;font-size:12px;
+  color:var(--warning);font-weight:500;text-align:left
+}
+.onboard-complete-icon{
+  width:64px;height:64px;border-radius:50%;background:var(--success-bg);color:var(--success);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 16px;
+  animation:morningIconPop .4s .1s cubic-bezier(0.34,1.56,0.64,1) both
+}
+.onboard-nav{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:20px;gap:12px}
+.onboard-btn-primary{
+  padding:12px 24px;border-radius:var(--radius-sm);border:none;
+  background:var(--accent);color:white;font-family:'DM Sans',sans-serif;
+  font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;
+  gap:8px;transition:all .2s;margin-left:auto
+}
+.onboard-btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.onboard-btn-final{
+  width:100%;justify-content:center;padding:14px 24px;margin-left:0;
+  background:linear-gradient(135deg,var(--accent),var(--accent-hover));
+  box-shadow:0 4px 16px rgba(12,140,233,.2)
+}
+.onboard-btn-ghost{
+  padding:10px 16px;border:none;background:none;color:var(--text-2);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;display:flex;align-items:center;gap:4px;transition:color .2s
+}
+.onboard-btn-ghost:hover{color:var(--text)}
+
+/* ── Morning Welcome Overlay ── */
+.morning-overlay{
+  position:fixed;inset:0;z-index:300;
+  background:linear-gradient(170deg,#EBF5FF 0%,#E0F2FE 25%,#F5F9FD 50%,#E8FAFE 75%,#EDFCF9 100%);
+  display:flex;align-items:center;justify-content:center;
+  animation:morningFadeIn .6s ease-out
+}
+@keyframes morningFadeIn{
+  from{opacity:0} to{opacity:1}
+}
+.morning-content{
+  width:100%;max-width:420px;padding:24px 28px;text-align:center;
+  position:relative;overflow:hidden;
+  animation:morningSlideUp .7s cubic-bezier(0.34,1.2,0.64,1)
+}
+@keyframes morningSlideUp{
+  from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)}
+}
+.morning-wave{
+  position:fixed;bottom:0;left:0;right:0;height:60px;color:var(--accent);pointer-events:none
+}
+.morning-wave-1{opacity:.04;animation:morningWaveDrift 8s ease-in-out infinite alternate}
+.morning-wave-2{opacity:.03;animation:morningWaveDrift 10s ease-in-out infinite alternate-reverse;height:50px}
+@keyframes morningWaveDrift{
+  from{transform:translateX(-10px)} to{transform:translateX(10px)}
+}
+
+.morning-spacer{height:20px}
+
+.morning-icon-wrap{display:flex;justify-content:center;margin-bottom:20px}
+.morning-icon{
+  width:64px;height:64px;border-radius:50%;
+  background:linear-gradient(135deg,rgba(12,140,233,.08),rgba(6,165,180,.08));
+  display:flex;align-items:center;justify-content:center;color:var(--accent);
+  animation:morningIconFloat 3s ease-in-out infinite alternate
+}
+@keyframes morningIconFloat{
+  from{transform:translateY(0)} to{transform:translateY(-6px)}
+}
+
+.morning-greeting{
+  font-family:'DM Sans',sans-serif;font-size:28px;font-weight:800;
+  letter-spacing:-.8px;color:var(--text);margin-bottom:8px;line-height:1.1
+}
+.morning-encourage{
+  font-size:14px;color:var(--text-2);line-height:1.5;margin-bottom:16px;
+  max-width:320px;margin-left:auto;margin-right:auto
+}
+
+.morning-streak-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 14px;border-radius:20px;
+  background:var(--accent-bg);color:var(--accent);
+  font-size:13px;font-weight:600;margin-bottom:16px
+}
+
+.morning-carryover{
+  font-size:13px;color:var(--text-3);line-height:1.5;margin-bottom:28px;
+  max-width:300px;margin-left:auto;margin-right:auto
+}
+
+.morning-actions{
+  display:flex;flex-direction:column;gap:10px;margin-bottom:24px;
+  max-width:360px;margin-left:auto;margin-right:auto
+}
+.morning-btn-primary{
+  display:flex;align-items:center;gap:12px;padding:16px 18px;
+  background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
+  cursor:pointer;font-family:'DM Sans',sans-serif;text-align:left;
+  color:var(--text);transition:all .2s;box-shadow:var(--shadow)
+}
+.morning-btn-primary:hover{
+  border-color:var(--accent);box-shadow:var(--shadow-lg);transform:translateY(-2px)
+}
+.morning-btn-title{font-size:14px;font-weight:700;color:var(--accent)}
+.morning-btn-desc{font-size:11px;color:var(--text-2);margin-top:2px}
+
+.morning-btn-skip{
+  background:none;border:none;padding:10px;cursor:pointer;
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  color:var(--text-3);transition:color .2s
+}
+.morning-btn-skip:hover{color:var(--text-2)}
+
+.morning-footer{
+  font-size:11px;color:var(--text-3);font-style:italic;opacity:.7
+}
+
+/* ── Post Brain Dump Completion Modal ── */
+.dump-done-modal{
+  background:var(--surface);border-radius:24px 24px 0 0;padding:32px 24px 28px;
+  width:100%;max-width:480px;text-align:center;animation:slideUp .3s cubic-bezier(0.34,1.2,0.64,1)
+}
+.dump-done-icon{
+  display:flex;justify-content:center;margin-bottom:14px;
+  color:var(--success);animation:fiveMinPop .5s cubic-bezier(0.34,1.56,0.64,1)
+}
+.dump-done-title{
+  font-size:20px;font-weight:800;letter-spacing:-.4px;color:var(--text);margin-bottom:6px
+}
+.dump-done-message{
+  font-size:13px;color:var(--text-2);line-height:1.6;margin-bottom:24px;
+  max-width:300px;margin-left:auto;margin-right:auto
+}
+.dump-done-focus{
+  width:100%;padding:14px 18px;border-radius:var(--radius-sm);border:none;
+  background:var(--accent);color:white;font-family:'DM Sans',sans-serif;
+  font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;
+  gap:10px;transition:all .2s;margin-bottom:10px
+}
+.dump-done-focus:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.dump-done-skip{
+  width:100%;padding:10px 20px;border-radius:var(--radius-sm);
+  border:none;background:transparent;color:var(--text-3);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;
+  transition:color .2s
+}
+.dump-done-skip:hover{color:var(--text-2)}
+
+/* ── Google Calendar Integration ── */
+.gcal-connect-btn{
+  width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;
+  background:linear-gradient(135deg,#E8F0FE,#F0F6FF);border:1.5px solid #B8D4F0;
+  border-radius:var(--radius);cursor:pointer;transition:all .2s;margin-bottom:14px;
+  font-family:'DM Sans',sans-serif;text-align:left;color:var(--text)
+}
+.gcal-connect-btn:hover{border-color:#4285F4;box-shadow:var(--shadow-lg);transform:translateY(-1px)}
+.gcal-connect-title{font-size:13px;font-weight:700;color:#1A73E8}
+.gcal-connect-desc{font-size:11px;color:var(--text-2);margin-top:1px}
+
+.gcal-connected-bar{
+  display:flex;align-items:center;gap:6px;padding:8px 12px;
+  background:#E8F0FE;border-radius:10px;font-size:12px;font-weight:500;
+  color:#1A73E8;margin-bottom:12px
+}
+
+.gcal-error{
+  padding:8px 12px;background:#FEE2E2;border-radius:10px;
+  font-size:12px;color:#DC2626;margin-bottom:12px
+}
+
+.gcal-allday-bar{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;margin-bottom:12px;overflow-x:auto;flex-wrap:nowrap
+}
+.gcal-allday-label{
+  font-size:10px;font-weight:700;color:var(--text-3);
+  text-transform:uppercase;letter-spacing:.5px;flex-shrink:0
+}
+.gcal-allday-chip{
+  font-size:11px;font-weight:600;padding:3px 10px;border-radius:8px;
+  background:#E8F0FE;color:#1A73E8;border-left:3px solid;
+  white-space:nowrap;flex-shrink:0
+}
+
+.gcal-event-chip{font-size:11px !important;opacity:.85}
+.gcal-event-chip:hover{opacity:1}
+
+@keyframes gcalSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.gcal-spin{animation:gcalSpin 1s linear infinite}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MICRO-ANIMATIONS — gentle dopamine hits
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Subtask / Step check bounce ──
+   Checkbox scales up with a soft overshoot, text sweeps to strikethrough */
+
+@keyframes checkBounce {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.35); }
+  55%  { transform: scale(0.9); }
+  70%  { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes checkFadeIn {
+  0%   { opacity: 0; transform: scale(0.3) rotate(-45deg); }
+  50%  { opacity: 1; transform: scale(1.15) rotate(0deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.subtask-check.anim-pop {
+  animation: checkBounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.subtask-check.anim-pop svg {
+  animation: checkFadeIn 0.3s ease-out;
+}
+
+@keyframes strikeReveal {
+  from { text-decoration-color: transparent; }
+  to   { text-decoration-color: currentColor; }
+}
+
+.subtask-text-done {
+  text-decoration: line-through;
+  opacity: 0.5;
+  animation: strikeReveal 0.4s ease-out;
+  transition: opacity 0.3s ease;
+}
+
+/* ── 2. Task complete — card celebrates ──
+   The whole card does a scale bump + green border glow.
+   The checkbox gets a satisfying pop with a ripple ring. */
+
+@keyframes taskCardCelebrate {
+  0%   { transform: scale(1); border-color: var(--border); box-shadow: var(--shadow); }
+  15%  { transform: scale(1.02); border-color: var(--success); box-shadow: 0 0 0 4px rgba(13,148,136,0.15), 0 4px 18px rgba(13,148,136,0.1); }
+  40%  { transform: scale(0.99); }
+  60%  { transform: scale(1.005); border-color: var(--success); box-shadow: 0 0 0 2px rgba(13,148,136,0.08); }
+  100% { transform: scale(1); border-color: var(--border); box-shadow: var(--shadow); }
+}
+
+@keyframes taskCheckPop {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(13,148,136,0.5); }
+  30%  { transform: scale(1.4); box-shadow: 0 0 0 6px rgba(13,148,136,0.15); }
+  50%  { transform: scale(0.9); box-shadow: 0 0 0 10px rgba(13,148,136,0); }
+  70%  { transform: scale(1.1); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes taskCheckDraw {
+  0%   { transform: scale(0) rotate(-45deg); opacity: 0; }
+  50%  { transform: scale(1.3) rotate(5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.card.anim-glow {
+  animation: taskCardCelebrate 0.7s cubic-bezier(0.34, 1.2, 0.64, 1) !important;
+}
+
+.task-check.anim-complete {
+  animation: taskCheckPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.task-check.anim-complete svg {
+  animation: taskCheckDraw 0.35s 0.1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* ── 3. Points earned — pill bounce + number pop ──
+   The points pill in the header does a satisfying little jump */
+
+@keyframes pointsBounce {
+  0%   { transform: scale(1); }
+  20%  { transform: scale(1.15) translateY(-2px); }
+  40%  { transform: scale(0.95); }
+  60%  { transform: scale(1.08) translateY(-1px); }
+  80%  { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pointsShine {
+  0%   { background-position: -100% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.pill-points.anim-earned {
+  animation: pointsBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pill-points.anim-earned::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: pointsShine 0.6s ease-out;
+  pointer-events: none;
+}
+
+.pill-points { position: relative; overflow: hidden; }
+
+/* ── 4. Focus complete — celebratory button pulse ── */
+
+@keyframes completePulse {
+  0%   { box-shadow: 0 0 0 0 rgba(13,148,136,0.3); }
+  50%  { box-shadow: 0 0 0 10px rgba(13,148,136,0); }
+  100% { box-shadow: 0 0 0 0 rgba(13,148,136,0); }
+}
+
+.focus-complete-btn.anim-done {
+  animation: completePulse 0.6s ease-out, pointsBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  background: var(--success);
+  color: white;
+}
+
+/* ── Smooth transitions for interactive elements ── */
+/* IMPORTANT: only transition specific properties, NOT transform or box-shadow
+   — those are controlled by the animations and must not be overridden */
+.task-check { transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.subtask-check { transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.progress-bar-fill { transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* Whole-row flash when a step is checked */
+@keyframes rowFlash {
+  0%   { background: transparent; }
+  25%  { background: rgba(13,148,136,0.08); }
+  100% { background: transparent; }
+}
+.subtask-item.anim-row-flash {
+  animation: rowFlash 0.5s ease-out;
+  border-radius: 6px;
+}
+`;
+</file>
+
+<file path="tsconfig.tsbuildinfo">
+{"root":["./src/app.tsx","./src/constants.ts","./src/main.tsx","./src/styles.ts","./src/types.ts","./src/utils.ts","./src/vite-env.d.ts","./src/components/braindump.tsx","./src/components/dailyring.tsx","./src/components/dashboard.tsx","./src/components/focus.tsx","./src/components/icons.tsx","./src/components/morningwelcome.tsx","./src/components/onboarding.tsx","./src/components/rewards.tsx","./src/components/schedule.tsx","./src/components/taskcard.tsx","./src/hooks/usegooglecalendar.ts","./src/hooks/uselocalstorage.ts","./src/hooks/usepomodoro.ts","./src/hooks/userewards.ts","./src/hooks/usestreak.ts","./src/hooks/usetasks.ts","./src/hooks/useuserprofile.ts"],"version":"5.6.3"}
+</file>
+
+</files>

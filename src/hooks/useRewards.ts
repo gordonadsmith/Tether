@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Reward } from "../types";
 import { DEFAULT_REWARDS } from "../constants";
-import { uid } from "../utils";
+import { uid, sounds } from "../utils";
 import { useLocalStorage } from "./useLocalStorage";
 
 export function useRewards(availablePoints: number) {
@@ -21,6 +21,9 @@ export function useRewards(availablePoints: number) {
   const claim = (id: string) => {
     const r = rewards.find(x => x.id === id);
     if (!r || r.claimed || availablePoints < r.cost) return;
+    
+    sounds.reward();
+    
     setSpent(s => s + r.cost);
     setRewards(p => p.map(x => x.id === id ? { ...x, claimed: true } : x));
   };

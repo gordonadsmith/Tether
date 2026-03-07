@@ -3,6 +3,7 @@ import { Check, Plus, Star, ChevronDown, ChevronRight, Clock, CalendarDays } fro
 import type { Task } from "../types";
 import { CATEGORIES, PRI } from "../constants";
 import { PIco } from "./Icons";
+import { sounds } from "../utils";
 
 interface TaskCardProps {
   task: Task;
@@ -39,6 +40,9 @@ export const TaskCard = ({
       onUncomplete(task.id);
       return;
     }
+    
+    sounds.done();
+    
     // Play animations FIRST, then delay the actual completion
     // so the card stays mounted during the animation
     setCheckAnim(true);
@@ -54,6 +58,8 @@ export const TaskCard = ({
 
   const handleToggleSub = useCallback((subId: string, wasDone: boolean) => {
     if (!wasDone) {
+      sounds.pop();
+      
       // Step 1: Add animation classes FIRST (this render frame)
       setAnimatedSubs(prev => new Set(prev).add(subId));
       setAnimatedSubRows(prev => new Set(prev).add(subId));

@@ -397,92 +397,82 @@ select{font-family:'DM Sans',sans-serif;font-size:14px;border:1.5px solid var(--
 }
 .onboard-btn-ghost:hover{color:var(--text)}
 
-/* ── Morning Welcome Overlay ── */
-.morning-overlay{
-  position:fixed;inset:0;z-index:300;
-  background:linear-gradient(170deg,#EBF5FF 0%,#E0F2FE 25%,#F5F9FD 50%,#E8FAFE 75%,#EDFCF9 100%);
-  display:flex;align-items:center;justify-content:center;
-  animation:morningFadeIn .6s ease-out
-}
 @keyframes morningFadeIn{
   from{opacity:0} to{opacity:1}
-}
-.morning-content{
-  width:100%;max-width:420px;padding:24px 28px;text-align:center;
-  position:relative;overflow:hidden;
-  animation:morningSlideUp .7s cubic-bezier(0.34,1.2,0.64,1)
 }
 @keyframes morningSlideUp{
   from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)}
 }
-.morning-wave{
-  position:fixed;bottom:0;left:0;right:0;height:60px;color:var(--accent);pointer-events:none
-}
-.morning-wave-1{opacity:.04;animation:morningWaveDrift 8s ease-in-out infinite alternate}
-.morning-wave-2{opacity:.03;animation:morningWaveDrift 10s ease-in-out infinite alternate-reverse;height:50px}
-@keyframes morningWaveDrift{
-  from{transform:translateX(-10px)} to{transform:translateX(10px)}
+@keyframes morningIconPop{
+  from{transform:scale(0) rotate(-20deg);opacity:0}
+  to{transform:scale(1) rotate(0deg);opacity:1}
 }
 
-.morning-spacer{height:20px}
-
-.morning-icon-wrap{display:flex;justify-content:center;margin-bottom:20px}
-.morning-icon{
-  width:64px;height:64px;border-radius:50%;
-  background:linear-gradient(135deg,rgba(12,140,233,.08),rgba(6,165,180,.08));
-  display:flex;align-items:center;justify-content:center;color:var(--accent);
-  animation:morningIconFloat 3s ease-in-out infinite alternate
+/* ── Morning Welcome Overlay ── */
+.morning-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(12, 44, 72, 0.4); 
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  animation: fadeIn 0.25s ease-out;
 }
-@keyframes morningIconFloat{
-  from{transform:translateY(0)} to{transform:translateY(-6px)}
+.morning-card {
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 36px 28px 28px;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  box-shadow: 0 8px 40px rgba(12, 44, 72, 0.12);
+  animation: slideUp 0.35s cubic-bezier(0.34, 1.2, 0.64, 1);
+  position: relative;
 }
-
-.morning-greeting{
-  font-family:'DM Sans',sans-serif;font-size:28px;font-weight:800;
-  letter-spacing:-.8px;color:var(--text);margin-bottom:8px;line-height:1.1
+.morning-icon {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--accent-bg); color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
 }
-.morning-encourage{
-  font-size:14px;color:var(--text-2);line-height:1.5;margin-bottom:16px;
-  max-width:320px;margin-left:auto;margin-right:auto
+.morning-greeting {
+  font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+  color: var(--text); margin-bottom: 12px;
 }
-
-.morning-streak-pill{
-  display:inline-flex;align-items:center;gap:5px;
-  padding:5px 14px;border-radius:20px;
-  background:var(--accent-bg);color:var(--accent);
-  font-size:13px;font-weight:600;margin-bottom:16px
+.morning-quote {
+  font-size: 14px; color: var(--text-2); line-height: 1.6;
+  margin-bottom: 24px; font-style: italic; font-weight: 500;
 }
-
-.morning-carryover{
-  font-size:13px;color:var(--text-3);line-height:1.5;margin-bottom:28px;
-  max-width:300px;margin-left:auto;margin-right:auto
+.morning-context-box {
+  background: var(--surface-2); border: 1.5px solid var(--border);
+  border-radius: 16px; padding: 16px; margin-bottom: 24px;
+  display: flex; flex-direction: column; gap: 6px;
 }
-
-.morning-actions{
-  display:flex;flex-direction:column;gap:10px;margin-bottom:24px;
-  max-width:360px;margin-left:auto;margin-right:auto
+.morning-streak-text {
+  color: var(--accent); font-weight: 700; font-size: 14px;
 }
-.morning-btn-primary{
-  display:flex;align-items:center;gap:12px;padding:16px 18px;
-  background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
-  cursor:pointer;font-family:'DM Sans',sans-serif;text-align:left;
-  color:var(--text);transition:all .2s;box-shadow:var(--shadow)
+.morning-tasks-text {
+  font-size: 12px; color: var(--text-3); font-weight: 500;
 }
-.morning-btn-primary:hover{
-  border-color:var(--accent);box-shadow:var(--shadow-lg);transform:translateY(-2px)
+.morning-actions {
+  display: flex; flex-direction: column; gap: 10px;
 }
-.morning-btn-title{font-size:14px;font-weight:700;color:var(--accent)}
-.morning-btn-desc{font-size:11px;color:var(--text-2);margin-top:2px}
-
-.morning-btn-skip{
-  background:none;border:none;padding:10px;cursor:pointer;
-  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
-  color:var(--text-3);transition:color .2s
+.morning-btn-primary {
+  width: 100%; padding: 14px 20px; border-radius: var(--radius-sm); border: none;
+  background: var(--accent); color: white; font-family: 'DM Sans', sans-serif;
+  font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center;
+  gap: 12px; transition: all .2s;
 }
-.morning-btn-skip:hover{color:var(--text-2)}
-
-.morning-footer{
-  font-size:11px;color:var(--text-3);font-style:italic;opacity:.7
+.morning-btn-primary:hover { 
+  background: var(--accent-hover); transform: translateY(-1px); 
+  box-shadow: 0 4px 16px rgba(12,140,233,.2); 
+}
+.morning-btn-secondary {
+  width: 100%; padding: 10px 20px; border-radius: var(--radius-sm);
+  border: none; background: transparent; color: var(--text-3);
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: color .2s, background .2s;
+}
+.morning-btn-secondary:hover { 
+  color: var(--text-2); background: var(--surface-2); 
 }
 
 /* ── Post Brain Dump Completion Modal ── */

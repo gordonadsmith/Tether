@@ -27,40 +27,19 @@ export default function TetherApp() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const today = getToday();
 
-  // ── Morning welcome — show once per day ──
-  const [lastWelcomeDate, setLastWelcomeDate] = useLocalStorage<string>("tether:lastWelcomeDate", "");
-  const [showMorning, setShowMorning] = useState(() => lastWelcomeDate !== getToday());
+  // ── 1. ALL HOOKS MUST BE DECLARED FIRST ──
 
-  const dismissMorning = useCallback(() => {
-    setLastWelcomeDate(today);
-    setShowMorning(false);
-  }, [today, setLastWelcomeDate]);
+  const userProfile = useUserProfile();
+  const streakHook = useStreak();
+  
+  // Track if the user dismissed the welcome screen THIS session (resets on refresh/re-open)
+  const [sessionWelcomeDismissed, setSessionWelcomeDismissed] = useState(false);
 
-  // ── Core hooks ──
   const {
     tasks, activeTasks, doneTasks, totalPoints,
     addTask, completeTask: rawComplete, uncompleteTask,
     addSubtask, toggleSubtask, incrementPomodoro,
   } = useTasks();
-
-  const streakHook = useStreak();
-  const userProfile = useUserProfile();
-
-  // ── Show onboarding for new users (before anything else) ──
-  if (userProfile.isNewUser) {
-    return (
-      <>
-        <style>{styles}</style>
-        <Onboarding
-          name={userProfile.profile.name}
-          goals={userProfile.profile.goals}
-          onSetName={userProfile.setName}
-          onSetGoals={userProfile.setGoals}
-          onComplete={userProfile.completeOnboarding}
-        />
-      </>
-    );
-  }
 
   const completeTask = useCallback((id: string) => {
     rawComplete(id);
@@ -84,10 +63,8 @@ export default function TetherApp() {
   const rewardHook = useRewards(totalPoints);
   const availablePoints = totalPoints - rewardHook.spentPoints;
 
-  // ── Google Calendar ──
   const gcal = useGoogleCalendar();
 
-  // ── Brain dump tracking ──
   const [dumpLog, setDumpLog] = useLocalStorage<{ date: string; count: number }>("tether:dumpLog", { date: "", count: 0 });
   const dumpsToday = dumpLog.date === today ? dumpLog.count : 0;
 
@@ -99,7 +76,6 @@ export default function TetherApp() {
     );
   }, [setDumpLog]);
 
-  // ── Points animation ──
   const [pointsAnim, setPointsAnim] = useState(false);
   const prevPoints = useRef(availablePoints);
   useEffect(() => {
@@ -111,7 +87,6 @@ export default function TetherApp() {
     prevPoints.current = availablePoints;
   }, [availablePoints]);
 
-  // ── Shared helpers ──
   const scheduleFromTask = useCallback(() => { setTab("timeblock"); }, []);
 
   const handleStartFiveMin = useCallback((taskId: string) => {
@@ -120,7 +95,13 @@ export default function TetherApp() {
     setTab("focus");
   }, [setFocusTaskId, pomo]);
 
-  // ── Tab config ──
+  const dismissMorning = useCallback(() => {
+    setSessionWelcomeDismissed(true);
+  }, []);
+
+  // Derived state: Show if not a new user and hasn't been dismissed this session
+  const showMorning = !userProfile.isNewUser && !sessionWelcomeDismissed;
+
   const tabItems: { key: Tab; Icon: React.ComponentType<any>; label: string }[] = [
     { key: "dashboard", Icon: Home, label: "Home" },
     { key: "braindump", Icon: Brain, label: "Dump" },
@@ -129,11 +110,32 @@ export default function TetherApp() {
     { key: "rewards", Icon: Trophy, label: "Rewards" },
   ];
 
+  // ── 2. CONDITIONAL RENDERS CAN SAFELY HAPPEN NOW ──
+
+  if (userProfile.isNewUser) {
+    return (
+      <>
+        <style>{styles}</style>
+        <Onboarding
+          name={userProfile.profile.name}
+          goals={userProfile.profile.goals}
+          onSetName={userProfile.setName}
+          onSetGoals={userProfile.setGoals}
+          onComplete={() => {
+            setSessionWelcomeDismissed(true); // Skip welcome overlay right after onboarding
+            userProfile.completeOnboarding();
+          }}
+        />
+      </>
+    );
+  }
+
+  // ── 3. MAIN APP RENDER ──
+
   return (
     <>
       <style>{styles}</style>
 
-      {/* Morning Welcome Overlay */}
       {showMorning && (
         <MorningWelcome
           streak={streakHook.current}
@@ -145,7 +147,6 @@ export default function TetherApp() {
       )}
 
       <div className="app">
-        {/* Header */}
         <div className="header">
           <TetherLogo />
           <div className="header-pills">
@@ -154,7 +155,6 @@ export default function TetherApp() {
           </div>
         </div>
 
-        {/* Content */}
         <div className="content">
           {tab === "dashboard" && (
             <Dashboard
@@ -229,7 +229,6 @@ export default function TetherApp() {
           )}
         </div>
 
-        {/* Tab Bar */}
         <div className="tab-bar">
           {tabItems.map(({ key, Icon, label }) => (
             <button key={key} className={`tab-btn ${tab === key ? "active" : ""}`} onClick={() => setTab(key)}>

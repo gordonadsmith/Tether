@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { POMO_WORK, POMO_SHORT, POMO_LONG } from "../constants";
 import { useLocalStorage } from "./useLocalStorage";
+import { sounds } from "../utils";
 
 export type PomoPhase = "work" | "short" | "long";
 
@@ -34,6 +35,7 @@ export function usePomodoro({ onWorkComplete }: UsePomodoroOpts = {}) {
       intervalRef.current = window.setInterval(() => setTime(t => t - 1), 1000);
     } else if (time === 0 && running) {
       setRunning(false);
+      sounds.ring(); // Play chime when timer hits zero
 
       if (phase === "work") {
         setCount(c => c + 1);

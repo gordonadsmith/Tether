@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import type { Task } from "../types";
 import { CATEGORIES } from "../constants";
-import { fmtTime } from "../utils";
+import { fmtTime, sounds } from "../utils";
 import { PIco } from "./Icons";
 
 interface FocusProps {
@@ -51,6 +51,7 @@ export const Focus = ({
     if (!focusTaskId) return;
 
     if (!wasDone) {
+      sounds.pop();
       // Step 1: Add animation classes FIRST
       setAnimatedSubs(prev => new Set(prev).add(subId));
       setAnimatedSubRows(prev => new Set(prev).add(subId));
@@ -78,6 +79,7 @@ export const Focus = ({
 
   const handleComplete = () => {
     if (!focusTaskId) return;
+    sounds.done();
     setCompleteAnim(true);
     // Delay actual completion so animation plays
     setTimeout(() => {
@@ -154,7 +156,10 @@ export const Focus = ({
 
       <div className="pomo-controls">
         <button className="btn btn-secondary" onClick={onReset}><RotateCcw size={15} /> Reset</button>
-        <button className="btn btn-primary" style={{ minWidth: 110 }} onClick={onToggle}>
+        <button className="btn btn-primary" style={{ minWidth: 110 }} onClick={() => {
+          if (!pomoRunning) sounds.start();
+          onToggle();
+        }}>
           {pomoRunning ? <><Pause size={15} /> Pause</> : <><Play size={15} /> Start</>}
         </button>
         <button className="btn btn-secondary" onClick={onSkip}><SkipForward size={15} /> Skip</button>
