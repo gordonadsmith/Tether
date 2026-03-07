@@ -42,6 +42,7 @@ export const Focus = ({
   const [animatedSubs, setAnimatedSubs] = useState<Set<string>>(new Set());
   const [animatedSubRows, setAnimatedSubRows] = useState<Set<string>>(new Set());
   const [completeAnim, setCompleteAnim] = useState(false);
+  const [showTaskPicker, setShowTaskPicker] = useState(false);
 
   const circ = 2 * Math.PI * 100;
   const dashOff = circ - (pomoPct / 100) * circ;
@@ -225,22 +226,63 @@ export const Focus = ({
 
       {/* 5-Minute Quick Start Completion Prompt */}
       {fiveMinDone && (
-        <div className="modal-overlay" onClick={onDismissFiveMin}>
+        <div className="modal-overlay" onClick={() => { onDismissFiveMin(); setShowTaskPicker(false); }}>
           <div className="fivemin-modal" onClick={e => e.stopPropagation()}>
-            <div className="fivemin-celebration">
-              <div className="fivemin-sparkle"><Sparkles size={32} strokeWidth={1.8} /></div>
-            </div>
-            <div className="fivemin-title">You did it!</div>
-            <div className="fivemin-message">
-              5 minutes down — and you showed up. That's the hardest part.
-              Want to ride the momentum?
-            </div>
-            <button className="fivemin-continue" onClick={onContinueFull}>
-              <Rocket size={18} strokeWidth={2} /> Keep going — 25 min session
-            </button>
-            <button className="fivemin-done" onClick={onDismissFiveMin}>
-              That's enough for now — take a break
-            </button>
+            {!showTaskPicker ? (
+              <>
+                <div className="fivemin-celebration">
+                  <div className="fivemin-sparkle"><Sparkles size={32} strokeWidth={1.8} /></div>
+                </div>
+                <div className="fivemin-title">You did it!</div>
+                <div className="fivemin-message">
+                  5 minutes down — and you showed up. That's the hardest part.
+                  Want to ride the momentum?
+                </div>
+                <button className="fivemin-continue" onClick={() => setShowTaskPicker(true)}>
+                  <Rocket size={18} strokeWidth={2} /> Keep going — pick a task
+                </button>
+                <button className="fivemin-done" onClick={() => { onDismissFiveMin(); setShowTaskPicker(false); }}>
+                  That's enough for now — take a break
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="fivemin-title" style={{ fontSize: 18 }}>What do you want to focus on?</div>
+                <div className="fivemin-message" style={{ marginBottom: 16 }}>
+                  Pick any task — you've already warmed up.
+                </div>
+                <div className="fivemin-tasklist">
+                  {activeTasks.map(t => {
+                    const cat = CATEGORIES[t.category] || CATEGORIES.work;
+                    return (
+                      <button
+                        key={t.id}
+                        className="fivemin-task-option"
+                        onClick={() => {
+                          setFocusTaskId(t.id);
+                          onContinueFull();
+                          setShowTaskPicker(false);
+                        }}
+                      >
+                        <PIco p={t.priority} size={15} />
+                        <div style={{ flex: 1, textAlign: "left" }}>
+                          <div style={{ fontSize: 13, fontWeight: 600 }}>{t.text}</div>
+                          <div style={{ fontSize: 11, color: cat.color }}>{cat.label}</div>
+                        </div>
+                        <Play size={14} color="var(--accent)" />
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  className="fivemin-done"
+                  style={{ marginTop: 10 }}
+                  onClick={() => { onDismissFiveMin(); setShowTaskPicker(false); }}
+                >
+                  Actually, I'll take a break
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

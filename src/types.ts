@@ -48,3 +48,17 @@ export interface CalendarEvent {
   color?: string;
   isAllDay: boolean;
 }
+
+export type Goal =
+  | "time-management"
+  | "productivity"
+  | "focus"
+  | "organization"
+  | "motivation"
+  | "stress-reduction";
+
+export interface UserProfile {
+  name: string;
+  goals: Goal[];
+  onboardingComplete: boolean;
+}

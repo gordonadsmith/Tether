@@ -28,12 +28,14 @@ interface DashboardProps {
   onStartFiveMin: (taskId: string) => void;
   // Brain dumps today
   dumpsToday: number;
+  // User name
+  userName: string;
 }
 
 export const Dashboard = ({
   tasks, activeTasks, doneTasks, pomoCount, availablePoints, scheduledIds,
   setTab, addTask, completeTask, uncompleteTask, addSubtask, toggleSubtask, scheduleFromTask,
-  streak, longestStreak, isActiveToday, onStartFiveMin, dumpsToday,
+  streak, longestStreak, isActiveToday, onStartFiveMin, dumpsToday, userName,
 }: DashboardProps) => {
   const [quickText, setQuickText] = useState("");
   const [quickCat, setQuickCat]   = useState("work");
@@ -56,10 +58,10 @@ export const Dashboard = ({
 
   const todayDone = doneTasks.filter(t => t.createdAt >= todayStart || t.status === "done").length;
 
-  // Pick the highest-priority active task for "Just 5 min"
-  const priOrder: Priority[] = ["big", "medium", "small", "unset"];
-  const topTask = useMemo(() => {
-    for (const p of priOrder) {
+  // Pick the smallest/easiest task for "Just 5 min" — low friction to start
+  const easyOrder: Priority[] = ["small", "unset", "medium", "big"];
+  const easyTask = useMemo(() => {
+    for (const p of easyOrder) {
       const found = activeTasks.find(t => t.priority === p);
       if (found) return found;
     }
@@ -68,12 +70,13 @@ export const Dashboard = ({
 
   const h = new Date().getHours();
   const greeting = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const displayGreeting = userName ? `${greeting}, ${userName}!` : `${greeting}!`;
 
   return (
     <div>
       {/* Greeting */}
       <div style={{ marginBottom: 4, padding: "0 2px" }}>
-        <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.3px", color: "var(--text)" }}>{greeting}!</div>
+        <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.3px", color: "var(--text)" }}>{displayGreeting}</div>
       </div>
 
       {/* Daily Progress Ring */}
@@ -89,14 +92,14 @@ export const Dashboard = ({
         isActiveToday={isActiveToday}
       />
 
-      {/* "Just 5 Minutes" Quick Start */}
-      {topTask && (
-        <button className="just5-btn" onClick={() => onStartFiveMin(topTask.id)}>
+      {/* "Just 5 Minutes" Quick Start — picks smallest task */}
+      {easyTask && (
+        <button className="just5-btn" onClick={() => onStartFiveMin(easyTask.id)}>
           <div className="just5-icon"><Play size={18} fill="white" /></div>
           <div>
             <div className="just5-title">Just 5 minutes</div>
-            <div className="just5-desc">Start small — you can always keep going</div>
-            <div className="just5-task">{topTask.text}</div>
+            <div className="just5-desc">Start with something small — momentum builds fast</div>
+            <div className="just5-task">{easyTask.text}</div>
           </div>
         </button>
       )}

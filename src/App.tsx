@@ -8,6 +8,7 @@ import { useRewards } from "./hooks/useRewards";
 import { useGoogleCalendar } from "./hooks/useGoogleCalendar";
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import { useStreak } from "./hooks/useStreak";
+import { useUserProfile } from "./hooks/useUserProfile";
 import { TetherLogo } from "./components/Icons";
 import { Dashboard } from "./components/Dashboard";
 import { BrainDump } from "./components/BrainDump";
@@ -15,9 +16,25 @@ import { Schedule } from "./components/Schedule";
 import { Focus } from "./components/Focus";
 import { Rewards } from "./components/Rewards";
 import { MorningWelcome } from "./components/MorningWelcome";
+import { Onboarding } from "./components/Onboarding";
+
+const getToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 export default function TetherApp() {
   const [tab, setTab] = useState<Tab>("dashboard");
+  const today = getToday();
+
+  // ── Morning welcome — show once per day ──
+  const [lastWelcomeDate, setLastWelcomeDate] = useLocalStorage<string>("tether:lastWelcomeDate", "");
+  const [showMorning, setShowMorning] = useState(() => lastWelcomeDate !== getToday());
+
+  const dismissMorning = useCallback(() => {
+    setLastWelcomeDate(today);
+    setShowMorning(false);
+  }, [today, setLastWelcomeDate]);
 
   // ── Core hooks ──
   const {
@@ -27,8 +44,24 @@ export default function TetherApp() {
   } = useTasks();
 
   const streakHook = useStreak();
+  const userProfile = useUserProfile();
 
-  // Wrap completeTask to also record streak activity
+  // ── Show onboarding for new users (before anything else) ──
+  if (userProfile.isNewUser) {
+    return (
+      <>
+        <style>{styles}</style>
+        <Onboarding
+          name={userProfile.profile.name}
+          goals={userProfile.profile.goals}
+          onSetName={userProfile.setName}
+          onSetGoals={userProfile.setGoals}
+          onComplete={userProfile.completeOnboarding}
+        />
+      </>
+    );
+  }
+
   const completeTask = useCallback((id: string) => {
     rawComplete(id);
     streakHook.recordActivity();
@@ -48,11 +81,23 @@ export default function TetherApp() {
   const scheduledIds = new Set(timeBlocks.filter(b => b.taskId).map(b => b.taskId));
   const unscheduledTasks = activeTasks.filter(t => !scheduledIds.has(t.id));
 
-  const rewardHook = useRewards(totalPoints - 0); // spentPoints tracked inside hook
+  const rewardHook = useRewards(totalPoints);
   const availablePoints = totalPoints - rewardHook.spentPoints;
 
   // ── Google Calendar ──
   const gcal = useGoogleCalendar();
+
+  // ── Brain dump tracking ──
+  const [dumpLog, setDumpLog] = useLocalStorage<{ date: string; count: number }>("tether:dumpLog", { date: "", count: 0 });
+  const dumpsToday = dumpLog.date === today ? dumpLog.count : 0;
+
+  const recordDump = useCallback(() => {
+    const t = getToday();
+    setDumpLog(prev => prev.date === t
+      ? { date: t, count: prev.count + 1 }
+      : { date: t, count: 1 }
+    );
+  }, [setDumpLog]);
 
   // ── Points animation ──
   const [pointsAnim, setPointsAnim] = useState(false);
@@ -66,73 +111,40 @@ export default function TetherApp() {
     prevPoints.current = availablePoints;
   }, [availablePoints]);
 
-  // ── Shared schedule helper ──
-  const scheduleFromTask = useCallback((task: typeof tasks[0]) => {
-    // This is handled inside Schedule component now,
-    // but we expose it for Dashboard's task cards
-    setTab("timeblock");
-  }, []);
+  // ── Shared helpers ──
+  const scheduleFromTask = useCallback(() => { setTab("timeblock"); }, []);
 
-  // ── "Just 5 minutes" handler ──
   const handleStartFiveMin = useCallback((taskId: string) => {
     setFocusTaskId(taskId);
     pomo.startFiveMin();
     setTab("focus");
   }, [setFocusTaskId, pomo]);
 
-  // ── Morning welcome ──
-  const [lastWelcomeDate, setLastWelcomeDate] = useLocalStorage<string>("tether:lastWelcomeDate", "");
-  const todayStr = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
-  const [showMorning, setShowMorning] = useState(() => lastWelcomeDate !== todayStr);
-
-  // ── Brain dump tracking ──
-  const [dumpLog, setDumpLog] = useLocalStorage<{ date: string; count: number }>("tether:dumpLog", { date: "", count: 0 });
-  const dumpsToday = dumpLog.date === todayStr ? dumpLog.count : 0;
-
-  const recordDump = useCallback(() => {
-    setDumpLog(prev => prev.date === todayStr
-      ? { date: todayStr, count: prev.count + 1 }
-      : { date: todayStr, count: 1 }
-    );
-  }, [todayStr, setDumpLog]);
-
-  const dismissMorning = useCallback(() => {
-    setLastWelcomeDate(todayStr);
-    setShowMorning(false);
-  }, [todayStr, setLastWelcomeDate]);
-
-  const handleMorningDump = useCallback(() => {
-    dismissMorning();
-    setTab("braindump");
-  }, [dismissMorning]);
-
-  const handleMorningSkip = useCallback(() => {
-    dismissMorning();
-  }, [dismissMorning]);
-
   // ── Tab config ──
   const tabItems: { key: Tab; Icon: React.ComponentType<any>; label: string }[] = [
-    { key: "dashboard", Icon: Home,         label: "Home" },
-    { key: "braindump", Icon: Brain,        label: "Dump" },
+    { key: "dashboard", Icon: Home, label: "Home" },
+    { key: "braindump", Icon: Brain, label: "Dump" },
     { key: "timeblock", Icon: CalendarDays, label: "Schedule" },
-    { key: "focus",     Icon: Timer,        label: "Focus" },
-    { key: "rewards",   Icon: Trophy,       label: "Rewards" },
+    { key: "focus", Icon: Timer, label: "Focus" },
+    { key: "rewards", Icon: Trophy, label: "Rewards" },
   ];
 
   return (
     <>
       <style>{styles}</style>
-      <div className="app">
-        {/* Morning Welcome Overlay */}
-        {showMorning && (
-          <MorningWelcome
-            streak={streakHook.current}
-            activeTasks={activeTasks.length}
-            onStartDump={handleMorningDump}
-            onSkip={handleMorningSkip}
-          />
-        )}
 
+      {/* Morning Welcome Overlay */}
+      {showMorning && (
+        <MorningWelcome
+          streak={streakHook.current}
+          activeTasks={activeTasks.length}
+          userName={userProfile.profile.name}
+          onBrainDump={() => { dismissMorning(); setTab("braindump"); }}
+          onDashboard={dismissMorning}
+        />
+      )}
+
+      <div className="app">
         {/* Header */}
         <div className="header">
           <TetherLogo />
@@ -156,6 +168,7 @@ export default function TetherApp() {
               isActiveToday={streakHook.isActiveToday}
               onStartFiveMin={handleStartFiveMin}
               dumpsToday={dumpsToday}
+              userName={userProfile.profile.name}
             />
           )}
 

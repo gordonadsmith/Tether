@@ -293,6 +293,110 @@ select{font-family:'DM Sans',sans-serif;font-size:14px;border:1.5px solid var(--
 }
 .fivemin-done:hover{border-color:var(--text-3);color:var(--text)}
 
+.fivemin-tasklist{
+  display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;
+  margin-bottom:4px;padding:2px 0
+}
+.fivemin-task-option{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;
+  background:var(--surface-2);border:1.5px solid var(--border);border-radius:12px;
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;
+  text-align:left;color:var(--text)
+}
+.fivemin-task-option:hover{
+  border-color:var(--accent);background:var(--accent-bg);transform:translateY(-1px);
+  box-shadow:0 2px 8px rgba(12,140,233,.08)
+}
+
+/* ── Onboarding ── */
+.onboard-overlay{
+  position:fixed;inset:0;z-index:400;
+  background:linear-gradient(180deg,#EBF5FF 0%,var(--bg) 100%);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  animation:morningFadeIn .4s ease-out
+}
+.onboard-container{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center}
+.onboard-dots{display:flex;gap:6px;margin-bottom:24px}
+.onboard-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .3s}
+.onboard-dot.filled{background:var(--accent);opacity:0.4}
+.onboard-dot.active{background:var(--accent);opacity:1;width:20px;border-radius:4px}
+.onboard-step{
+  background:var(--surface);border-radius:24px;padding:36px 28px 28px;
+  box-shadow:0 8px 40px rgba(12,44,72,0.08);text-align:center;width:100%;
+  animation:morningSlideUp .4s cubic-bezier(0.34,1.2,0.64,1) both
+}
+.onboard-welcome{padding-top:48px}
+.onboard-logo-wrap{display:flex;justify-content:center;margin-bottom:20px;transform:scale(1.3)}
+.onboard-hero-text{font-size:20px;font-weight:800;letter-spacing:-.5px;color:var(--text);margin-bottom:8px;line-height:1.3}
+.onboard-sub-text{font-size:14px;color:var(--text-2);line-height:1.6;max-width:320px;margin:0 auto 28px}
+.onboard-step-icon{
+  width:56px;height:56px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;margin:0 auto 16px;
+  animation:morningIconPop .4s .1s cubic-bezier(0.34,1.56,0.64,1) both
+}
+.onboard-title{font-size:20px;font-weight:800;letter-spacing:-.4px;color:var(--text);margin-bottom:6px}
+.onboard-desc{font-size:14px;color:var(--text-2);line-height:1.6;max-width:320px;margin:0 auto 20px}
+.onboard-name-input{
+  width:100%;max-width:280px;text-align:center;font-size:18px;font-weight:600;
+  padding:14px 20px;border-radius:16px;border:2px solid var(--border);
+  background:var(--surface-2);margin:0 auto;display:block;transition:all .2s
+}
+.onboard-name-input:focus{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 4px rgba(12,140,233,0.08)}
+.onboard-goals{display:flex;flex-direction:column;gap:8px;text-align:left}
+.onboard-goal{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;
+  background:var(--surface-2);border:1.5px solid var(--border);border-radius:14px;
+  cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;color:var(--text)
+}
+.onboard-goal:hover{border-color:var(--accent);background:var(--accent-bg)}
+.onboard-goal.selected{border-color:var(--accent);background:var(--accent-bg)}
+.onboard-goal-icon{
+  width:36px;height:36px;border-radius:10px;background:var(--surface);
+  display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0
+}
+.onboard-goal.selected .onboard-goal-icon{background:var(--accent);color:white}
+.onboard-goal-info{flex:1}
+.onboard-goal-label{font-size:13px;font-weight:700}
+.onboard-goal-desc{font-size:11px;color:var(--text-2);margin-top:1px}
+.onboard-goal-check{
+  width:24px;height:24px;border-radius:50%;background:var(--accent);color:white;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  animation:morningIconPop .25s cubic-bezier(0.34,1.56,0.64,1)
+}
+.onboard-tour-badge{
+  font-size:11px;font-weight:600;color:var(--accent);background:var(--accent-bg);
+  padding:4px 12px;border-radius:20px;display:inline-block;margin-bottom:12px
+}
+.onboard-tip{
+  display:flex;align-items:center;gap:6px;padding:10px 14px;
+  background:var(--warning-bg);border-radius:10px;font-size:12px;
+  color:var(--warning);font-weight:500;text-align:left
+}
+.onboard-complete-icon{
+  width:64px;height:64px;border-radius:50%;background:var(--success-bg);color:var(--success);
+  display:flex;align-items:center;justify-content:center;margin:0 auto 16px;
+  animation:morningIconPop .4s .1s cubic-bezier(0.34,1.56,0.64,1) both
+}
+.onboard-nav{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:20px;gap:12px}
+.onboard-btn-primary{
+  padding:12px 24px;border-radius:var(--radius-sm);border:none;
+  background:var(--accent);color:white;font-family:'DM Sans',sans-serif;
+  font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;
+  gap:8px;transition:all .2s;margin-left:auto
+}
+.onboard-btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.onboard-btn-final{
+  width:100%;justify-content:center;padding:14px 24px;margin-left:0;
+  background:linear-gradient(135deg,var(--accent),var(--accent-hover));
+  box-shadow:0 4px 16px rgba(12,140,233,.2)
+}
+.onboard-btn-ghost{
+  padding:10px 16px;border:none;background:none;color:var(--text-2);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;display:flex;align-items:center;gap:4px;transition:color .2s
+}
+.onboard-btn-ghost:hover{color:var(--text)}
+
 /* ── Morning Welcome Overlay ── */
 .morning-overlay{
   position:fixed;inset:0;z-index:300;
