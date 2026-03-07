@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Home, Brain, CalendarDays, Timer, Trophy, Flame, Star } from "lucide-react";
 import type { Tab, TimeBlock } from "./types";
 import { styles } from "./styles";
@@ -7,23 +7,32 @@ import { usePomodoro } from "./hooks/usePomodoro";
 import { useRewards } from "./hooks/useRewards";
 import { useGoogleCalendar } from "./hooks/useGoogleCalendar";
 import { useLocalStorage } from "./hooks/useLocalStorage";
+import { useStreak } from "./hooks/useStreak";
 import { TetherLogo } from "./components/Icons";
 import { Dashboard } from "./components/Dashboard";
 import { BrainDump } from "./components/BrainDump";
 import { Schedule } from "./components/Schedule";
 import { Focus } from "./components/Focus";
 import { Rewards } from "./components/Rewards";
+import { MorningWelcome } from "./components/MorningWelcome";
 
 export default function TetherApp() {
   const [tab, setTab] = useState<Tab>("dashboard");
-  const [streak] = useLocalStorage<number>("tether:streak", 0);
 
   // ── Core hooks ──
   const {
     tasks, activeTasks, doneTasks, totalPoints,
-    addTask, completeTask, uncompleteTask,
+    addTask, completeTask: rawComplete, uncompleteTask,
     addSubtask, toggleSubtask, incrementPomodoro,
   } = useTasks();
+
+  const streakHook = useStreak();
+
+  // Wrap completeTask to also record streak activity
+  const completeTask = useCallback((id: string) => {
+    rawComplete(id);
+    streakHook.recordActivity();
+  }, [rawComplete, streakHook.recordActivity]);
 
   const [focusTaskId, setFocusTaskId] = useLocalStorage<string | null>("tether:focusTaskId", null);
   const focusTask = tasks.find(t => t.id === focusTaskId) || null;
@@ -45,12 +54,61 @@ export default function TetherApp() {
   // ── Google Calendar ──
   const gcal = useGoogleCalendar();
 
+  // ── Points animation ──
+  const [pointsAnim, setPointsAnim] = useState(false);
+  const prevPoints = useRef(availablePoints);
+  useEffect(() => {
+    if (availablePoints > prevPoints.current) {
+      setPointsAnim(true);
+      const t = setTimeout(() => setPointsAnim(false), 600);
+      return () => clearTimeout(t);
+    }
+    prevPoints.current = availablePoints;
+  }, [availablePoints]);
+
   // ── Shared schedule helper ──
   const scheduleFromTask = useCallback((task: typeof tasks[0]) => {
     // This is handled inside Schedule component now,
     // but we expose it for Dashboard's task cards
     setTab("timeblock");
   }, []);
+
+  // ── "Just 5 minutes" handler ──
+  const handleStartFiveMin = useCallback((taskId: string) => {
+    setFocusTaskId(taskId);
+    pomo.startFiveMin();
+    setTab("focus");
+  }, [setFocusTaskId, pomo]);
+
+  // ── Morning welcome ──
+  const [lastWelcomeDate, setLastWelcomeDate] = useLocalStorage<string>("tether:lastWelcomeDate", "");
+  const todayStr = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+  const [showMorning, setShowMorning] = useState(() => lastWelcomeDate !== todayStr);
+
+  // ── Brain dump tracking ──
+  const [dumpLog, setDumpLog] = useLocalStorage<{ date: string; count: number }>("tether:dumpLog", { date: "", count: 0 });
+  const dumpsToday = dumpLog.date === todayStr ? dumpLog.count : 0;
+
+  const recordDump = useCallback(() => {
+    setDumpLog(prev => prev.date === todayStr
+      ? { date: todayStr, count: prev.count + 1 }
+      : { date: todayStr, count: 1 }
+    );
+  }, [todayStr, setDumpLog]);
+
+  const dismissMorning = useCallback(() => {
+    setLastWelcomeDate(todayStr);
+    setShowMorning(false);
+  }, [todayStr, setLastWelcomeDate]);
+
+  const handleMorningDump = useCallback(() => {
+    dismissMorning();
+    setTab("braindump");
+  }, [dismissMorning]);
+
+  const handleMorningSkip = useCallback(() => {
+    dismissMorning();
+  }, [dismissMorning]);
 
   // ── Tab config ──
   const tabItems: { key: Tab; Icon: React.ComponentType<any>; label: string }[] = [
@@ -65,12 +123,22 @@ export default function TetherApp() {
     <>
       <style>{styles}</style>
       <div className="app">
+        {/* Morning Welcome Overlay */}
+        {showMorning && (
+          <MorningWelcome
+            streak={streakHook.current}
+            activeTasks={activeTasks.length}
+            onStartDump={handleMorningDump}
+            onSkip={handleMorningSkip}
+          />
+        )}
+
         {/* Header */}
         <div className="header">
           <TetherLogo />
           <div className="header-pills">
-            <div className="pill pill-streak"><Flame size={14} strokeWidth={2.5} /> {streak}d</div>
-            <div className="pill pill-points"><Star size={14} strokeWidth={2.5} /> {availablePoints}</div>
+            <div className="pill pill-streak"><Flame size={14} strokeWidth={2.5} /> {streakHook.current}d</div>
+            <div className={`pill pill-points ${pointsAnim ? "anim-earned" : ""}`}><Star size={14} strokeWidth={2.5} /> {availablePoints}</div>
           </div>
         </div>
 
@@ -84,11 +152,20 @@ export default function TetherApp() {
               addTask={addTask} completeTask={completeTask} uncompleteTask={uncompleteTask}
               addSubtask={addSubtask} toggleSubtask={toggleSubtask}
               scheduleFromTask={scheduleFromTask}
+              streak={streakHook.current} longestStreak={streakHook.longest}
+              isActiveToday={streakHook.isActiveToday}
+              onStartFiveMin={handleStartFiveMin}
+              dumpsToday={dumpsToday}
             />
           )}
 
           {tab === "braindump" && (
-            <BrainDump addTask={addTask} />
+            <BrainDump
+              addTask={addTask}
+              onDumpComplete={recordDump}
+              onStartFocus={() => setTab("focus")}
+              onGoHome={() => setTab("dashboard")}
+            />
           )}
 
           {tab === "timeblock" && (
@@ -115,6 +192,9 @@ export default function TetherApp() {
               onToggle={pomo.toggle} onReset={pomo.reset} onSkip={pomo.skip}
               addSubtask={addSubtask} toggleSubtask={toggleSubtask}
               completeTask={completeTask}
+              fiveMinDone={pomo.fiveMinDone}
+              onContinueFull={pomo.continueFull}
+              onDismissFiveMin={pomo.dismissFiveMin}
             />
           )}
 

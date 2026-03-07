@@ -1,28 +1,57 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 
 /**
  * Like useState, but persists to localStorage.
- * Reads the saved value on mount, writes on every change.
- * Falls back to `initialValue` if nothing is stored or parsing fails.
+ *
+ * IMPORTANT: Writes happen synchronously inside the setter,
+ * not in a useEffect. This ensures data is saved even if the
+ * tab is closed immediately after a state change.
  */
-export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T | ((prev: T) => T)) => void] {
+export function useLocalStorage<T>(
+  key: string,
+  initialValue: T
+): [T, (value: T | ((prev: T) => T)) => void] {
+
+  // Read from localStorage once on first render
   const [storedValue, setStoredValue] = useState<T>(() => {
     try {
       const item = localStorage.getItem(key);
-      return item ? (JSON.parse(item) as T) : initialValue;
+      if (item !== null) {
+        return JSON.parse(item) as T;
+      }
     } catch {
-      return initialValue;
+      // Corrupt data — fall through to initialValue
     }
+    // Write the initial value so it's visible in storage immediately
+    try {
+      localStorage.setItem(key, JSON.stringify(initialValue));
+    } catch { /* storage full */ }
+    return initialValue;
   });
 
-  // Write to localStorage whenever the value changes
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(storedValue));
-    } catch {
-      // Storage full or unavailable — fail silently
-    }
-  }, [key, storedValue]);
+  // Keep a ref to the latest value for the beforeunload safety net
+  const valueRef = useRef(storedValue);
 
-  return [storedValue, setStoredValue];
+  // Wrapped setter that writes to localStorage synchronously
+  const setValue = useCallback(
+    (value: T | ((prev: T) => T)) => {
+      setStoredValue((prev) => {
+        const nextValue =
+          value instanceof Function ? value(prev) : value;
+
+        // Write synchronously — before React batches or the tab can close
+        try {
+          localStorage.setItem(key, JSON.stringify(nextValue));
+        } catch {
+          // Storage full or unavailable
+        }
+
+        valueRef.current = nextValue;
+        return nextValue;
+      });
+    },
+    [key]
+  );
+
+  return [storedValue, setValue];
 }

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import {
   Timer, Target, FileText, RotateCcw, Pause, Play, SkipForward,
-  ArrowLeft, Plus, Check, ListChecks, CheckCircle2,
+  ArrowLeft, Plus, Check, ListChecks, CheckCircle2, Sparkles, Rocket,
 } from "lucide-react";
 import type { Task } from "../types";
 import { CATEGORIES } from "../constants";
@@ -13,7 +13,6 @@ interface FocusProps {
   focusTaskId: string | null;
   focusTask: Task | null;
   setFocusTaskId: (id: string | null) => void;
-  // Pomodoro
   pomoTime: number;
   pomoRunning: boolean;
   pomoCount: number;
@@ -23,10 +22,13 @@ interface FocusProps {
   onToggle: () => void;
   onReset: () => void;
   onSkip: () => void;
-  // Task actions
   addSubtask: (taskId: string, text: string) => void;
   toggleSubtask: (taskId: string, subId: string) => void;
   completeTask: (id: string) => void;
+  // 5-min quick start
+  fiveMinDone: boolean;
+  onContinueFull: () => void;
+  onDismissFiveMin: () => void;
 }
 
 export const Focus = ({
@@ -34,11 +36,38 @@ export const Focus = ({
   pomoTime, pomoRunning, pomoCount, pomoPct, phaseColor, phaseLabel,
   onToggle, onReset, onSkip,
   addSubtask, toggleSubtask, completeTask,
+  fiveMinDone, onContinueFull, onDismissFiveMin,
 }: FocusProps) => {
   const [newStep, setNewStep] = useState("");
+  const [animatedSubs, setAnimatedSubs] = useState<Set<string>>(new Set());
+  const [animatedSubRows, setAnimatedSubRows] = useState<Set<string>>(new Set());
+  const [completeAnim, setCompleteAnim] = useState(false);
 
   const circ = 2 * Math.PI * 100;
   const dashOff = circ - (pomoPct / 100) * circ;
+
+  const handleToggleSub = useCallback((subId: string, wasDone: boolean) => {
+    if (!focusTaskId) return;
+
+    if (!wasDone) {
+      // Step 1: Add animation classes FIRST
+      setAnimatedSubs(prev => new Set(prev).add(subId));
+      setAnimatedSubRows(prev => new Set(prev).add(subId));
+
+      // Step 2: Toggle data on next frame so browser paints animation start
+      requestAnimationFrame(() => {
+        toggleSubtask(focusTaskId, subId);
+      });
+
+      // Step 3: Clean up
+      setTimeout(() => {
+        setAnimatedSubs(prev => { const n = new Set(prev); n.delete(subId); return n; });
+        setAnimatedSubRows(prev => { const n = new Set(prev); n.delete(subId); return n; });
+      }, 500);
+    } else {
+      toggleSubtask(focusTaskId, subId);
+    }
+  }, [focusTaskId, toggleSubtask]);
 
   const handleAddStep = () => {
     if (!newStep.trim() || !focusTaskId) return;
@@ -48,10 +77,15 @@ export const Focus = ({
 
   const handleComplete = () => {
     if (!focusTaskId) return;
-    completeTask(focusTaskId);
-    setFocusTaskId(null);
-    onReset();
-    setNewStep("");
+    setCompleteAnim(true);
+    // Delay actual completion so animation plays
+    setTimeout(() => {
+      completeTask(focusTaskId);
+      setFocusTaskId(null);
+      onReset();
+      setNewStep("");
+      setCompleteAnim(false);
+    }, 600);
   };
 
   const handleSwitch = () => {
@@ -100,7 +134,6 @@ export const Focus = ({
         <div className="focus-task-name">{focusTask?.text}</div>
       </div>
 
-      {/* Timer Ring */}
       <div className="pomo-ring">
         <svg className="ring-svg" width="240" height="240" viewBox="0 0 240 240">
           <circle cx="120" cy="120" r="100" fill="none" stroke="var(--border)" strokeWidth="8" />
@@ -140,14 +173,21 @@ export const Focus = ({
 
           {focusTask.subtasks.length > 0 ? (
             <>
-              {focusTask.subtasks.map(sub => (
-                <div className="subtask-item" key={sub.id} style={{ padding: "6px 0" }}>
-                  <button className={`subtask-check ${sub.done ? "done" : ""}`} onClick={() => toggleSubtask(focusTask.id, sub.id)}>
-                    {sub.done && <Check size={10} strokeWidth={3} />}
-                  </button>
-                  <span style={sub.done ? { textDecoration: "line-through", opacity: 0.5 } : {}}>{sub.text}</span>
-                </div>
-              ))}
+              {focusTask.subtasks.map(sub => {
+                const isPopping = animatedSubs.has(sub.id);
+                const isRowLit = animatedSubRows.has(sub.id);
+                return (
+                  <div className={`subtask-item ${isRowLit ? "anim-row-flash" : ""}`} key={sub.id} style={{ padding: "6px 0" }}>
+                    <button
+                      className={`subtask-check ${sub.done ? "done" : ""} ${isPopping ? "anim-pop" : ""}`}
+                      onClick={() => handleToggleSub(sub.id, sub.done)}
+                    >
+                      {sub.done && <Check size={10} strokeWidth={3} />}
+                    </button>
+                    <span className={sub.done && !isPopping ? "subtask-text-done" : ""}>{sub.text}</span>
+                  </div>
+                );
+              })}
               <div className="progress-bar-bg" style={{ marginTop: 8, marginBottom: 8 }}>
                 <div className="progress-bar-fill" style={{ width: `${(focusTask.subtasks.filter(s => s.done).length / focusTask.subtasks.length) * 100}%`, background: "var(--success)" }} />
               </div>
@@ -172,13 +212,38 @@ export const Focus = ({
 
       {/* Actions */}
       <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
-        <button className="focus-complete-btn" onClick={handleComplete}>
-          <CheckCircle2 size={18} strokeWidth={2.2} /> Complete Task
+        <button
+          className={`focus-complete-btn ${completeAnim ? "anim-done" : ""}`}
+          onClick={handleComplete}
+        >
+          <CheckCircle2 size={18} strokeWidth={2.2} /> {completeAnim ? "Done!" : "Complete Task"}
         </button>
       </div>
       <button className="btn-ghost" style={{ marginTop: 12, display: "flex", width: "100%", justifyContent: "center" }} onClick={handleSwitch}>
         <ArrowLeft size={14} /> Switch Task
       </button>
+
+      {/* 5-Minute Quick Start Completion Prompt */}
+      {fiveMinDone && (
+        <div className="modal-overlay" onClick={onDismissFiveMin}>
+          <div className="fivemin-modal" onClick={e => e.stopPropagation()}>
+            <div className="fivemin-celebration">
+              <div className="fivemin-sparkle"><Sparkles size={32} strokeWidth={1.8} /></div>
+            </div>
+            <div className="fivemin-title">You did it!</div>
+            <div className="fivemin-message">
+              5 minutes down — and you showed up. That's the hardest part.
+              Want to ride the momentum?
+            </div>
+            <button className="fivemin-continue" onClick={onContinueFull}>
+              <Rocket size={18} strokeWidth={2} /> Keep going — 25 min session
+            </button>
+            <button className="fivemin-done" onClick={onDismissFiveMin}>
+              That's enough for now — take a break
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

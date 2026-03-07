@@ -1,19 +1,24 @@
 import { useState } from "react";
-import { Plus, X, Target, Flame, Zap, Sparkles } from "lucide-react";
+import { Plus, X, Target, Flame, Zap, Sparkles, Timer, ArrowRight, CheckCircle2 } from "lucide-react";
 import type { Priority } from "../types";
 import { PRI } from "../constants";
 
 interface BrainDumpProps {
   addTask: (text: string, priority: Priority, category?: string) => void;
+  onDumpComplete: () => void;
+  onStartFocus: () => void;
+  onGoHome: () => void;
 }
 
-export const BrainDump = ({ addTask }: BrainDumpProps) => {
+export const BrainDump = ({ addTask, onDumpComplete, onStartFocus, onGoHome }: BrainDumpProps) => {
   const [dumpText, setDumpText]       = useState("");
   const [items, setItems]             = useState<string[]>([]);
   const [prioritizing, setPrioritizing] = useState(false);
   const [bigCount, setBigCount]       = useState(0);
   const [medCount, setMedCount]       = useState(0);
   const [smallCount, setSmallCount]   = useState(0);
+  const [showComplete, setShowComplete] = useState(false);
+  const [tasksAdded, setTasksAdded]   = useState(0);
 
   const addItem = () => {
     if (!dumpText.trim()) return;
@@ -27,16 +32,35 @@ export const BrainDump = ({ addTask }: BrainDumpProps) => {
     if (priority === "small" && smallCount >= 5) return;
     addTask(items[index], priority);
     setItems(p => p.filter((_, i) => i !== index));
+    setTasksAdded(c => c + 1);
     if (priority === "big") setBigCount(c => c + 1);
     if (priority === "medium") setMedCount(c => c + 1);
     if (priority === "small") setSmallCount(c => c + 1);
   };
 
   const finish = () => {
+    const remaining = items.length;
     items.forEach(item => addTask(item, "unset"));
     setItems([]);
     setPrioritizing(false);
+    const total = tasksAdded + remaining;
+    setTasksAdded(total);
     setBigCount(0); setMedCount(0); setSmallCount(0);
+    // Record the brain dump and show the prompt
+    onDumpComplete();
+    setShowComplete(true);
+  };
+
+  const handleStartFocus = () => {
+    setShowComplete(false);
+    setTasksAdded(0);
+    onStartFocus();
+  };
+
+  const handleGoHome = () => {
+    setShowComplete(false);
+    setTasksAdded(0);
+    onGoHome();
   };
 
   return (
@@ -94,6 +118,31 @@ export const BrainDump = ({ addTask }: BrainDumpProps) => {
             <button className="btn btn-primary" style={{ flex: 1 }} onClick={finish}>Done — add rest as unset</button>
           </div>
         </>
+      )}
+
+      {/* Post-Dump Completion Prompt */}
+      {showComplete && (
+        <div className="modal-overlay" onClick={handleGoHome}>
+          <div className="dump-done-modal" onClick={e => e.stopPropagation()}>
+            <div className="dump-done-icon">
+              <CheckCircle2 size={28} strokeWidth={1.8} />
+            </div>
+            <div className="dump-done-title">Your mind is clear</div>
+            <div className="dump-done-message">
+              {tasksAdded} task{tasksAdded !== 1 ? "s" : ""} organized and ready to go.
+              The hardest part — deciding what to do — is done.
+              Now let's turn one of those into progress.
+            </div>
+            <button className="dump-done-focus" onClick={handleStartFocus}>
+              <Timer size={17} strokeWidth={2.2} />
+              Start a focus session
+              <ArrowRight size={14} style={{ marginLeft: "auto", opacity: 0.5 }} />
+            </button>
+            <button className="dump-done-skip" onClick={handleGoHome}>
+              I'll come back to it — go to dashboard
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

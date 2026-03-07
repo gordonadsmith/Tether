@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { Check, Timer, Star, Plus, Send, Brain, ArrowRight } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Check, Timer, Star, Plus, Send, Brain, ArrowRight, Play } from "lucide-react";
 import type { Task, Priority, Tab } from "../types";
 import { CATEGORIES, PRI } from "../constants";
 import { PIco } from "./Icons";
 import { TaskCard } from "./TaskCard";
+import { DailyRing } from "./DailyRing";
 
 interface DashboardProps {
   tasks: Task[];
@@ -19,17 +20,26 @@ interface DashboardProps {
   addSubtask: (taskId: string, text: string) => void;
   toggleSubtask: (taskId: string, subId: string) => void;
   scheduleFromTask: (task: Task) => void;
+  // Streak
+  streak: number;
+  longestStreak: number;
+  isActiveToday: boolean;
+  // Just 5 min
+  onStartFiveMin: (taskId: string) => void;
+  // Brain dumps today
+  dumpsToday: number;
 }
 
 export const Dashboard = ({
   tasks, activeTasks, doneTasks, pomoCount, availablePoints, scheduledIds,
   setTab, addTask, completeTask, uncompleteTask, addSubtask, toggleSubtask, scheduleFromTask,
+  streak, longestStreak, isActiveToday, onStartFiveMin, dumpsToday,
 }: DashboardProps) => {
-  const [quickText, setQuickText]     = useState("");
-  const [quickCat, setQuickCat]       = useState("work");
-  const [showCat, setShowCat]         = useState(false);
-  const [quickPri, setQuickPri]       = useState<Priority>("unset");
-  const [showPri, setShowPri]         = useState(false);
+  const [quickText, setQuickText] = useState("");
+  const [quickCat, setQuickCat]   = useState("work");
+  const [showCat, setShowCat]     = useState(false);
+  const [quickPri, setQuickPri]   = useState<Priority>("unset");
+  const [showPri, setShowPri]     = useState(false);
 
   const quickAdd = () => {
     if (!quickText.trim()) return;
@@ -38,23 +48,58 @@ export const Dashboard = ({
   };
 
   const hasAny = tasks.length > 0;
+
+  // Compute daily progress numbers
+  const todayStart = useMemo(() => {
+    const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime();
+  }, []);
+
+  const todayDone = doneTasks.filter(t => t.createdAt >= todayStart || t.status === "done").length;
+
+  // Pick the highest-priority active task for "Just 5 min"
+  const priOrder: Priority[] = ["big", "medium", "small", "unset"];
+  const topTask = useMemo(() => {
+    for (const p of priOrder) {
+      const found = activeTasks.find(t => t.priority === p);
+      if (found) return found;
+    }
+    return activeTasks[0] || null;
+  }, [activeTasks]);
+
   const h = new Date().getHours();
   const greeting = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 
   return (
     <div>
-      {/* Welcome Hero */}
-      <div className="welcome-card">
-        <svg style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 20, opacity: 0.06 }} viewBox="0 0 480 20" preserveAspectRatio="none">
-          <path d="M0,10 Q60,0 120,10 T240,10 T360,10 T480,10 L480,20 L0,20 Z" fill="var(--accent)" />
-        </svg>
-        <div className="welcome-greeting">{greeting}!</div>
-        <div className="welcome-sub">
-          {!hasAny ? "Ready to take control of your day? Start by getting everything out of your head."
-            : activeTasks.length === 0 ? "All caught up — you've crushed it today!"
-            : `You have ${activeTasks.length} task${activeTasks.length !== 1 ? "s" : ""} to tackle. You've got this.`}
-        </div>
+      {/* Greeting */}
+      <div style={{ marginBottom: 4, padding: "0 2px" }}>
+        <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "-0.3px", color: "var(--text)" }}>{greeting}!</div>
       </div>
+
+      {/* Daily Progress Ring */}
+      <DailyRing
+        tasksCompleted={todayDone}
+        taskGoal={Math.max(activeTasks.length + todayDone, 3)}
+        pomosCompleted={pomoCount}
+        pomoGoal={2}
+        dumpsCompleted={dumpsToday}
+        dumpGoal={1}
+        streak={streak}
+        longestStreak={longestStreak}
+        isActiveToday={isActiveToday}
+      />
+
+      {/* "Just 5 Minutes" Quick Start */}
+      {topTask && (
+        <button className="just5-btn" onClick={() => onStartFiveMin(topTask.id)}>
+          <div className="just5-icon"><Play size={18} fill="white" /></div>
+          <div>
+            <div className="just5-title">Just 5 minutes</div>
+            <div className="just5-desc">Start small — you can always keep going</div>
+            <div className="just5-task">{topTask.text}</div>
+          </div>
+        </button>
+      )}
 
       {/* Quick Add */}
       <div className="quick-add-bar">
@@ -109,15 +154,6 @@ export const Dashboard = ({
           <div className="action-card-arrow" style={{ color: "var(--accent)" }}>{activeTasks.length > 0 ? "Go" : "Soon"} <ArrowRight size={12} /></div>
         </div>
       </div>
-
-      {/* Stats */}
-      {hasAny && (
-        <div className="stats-row">
-          <div className="stat-mini"><Check size={16} color="var(--success)" strokeWidth={2.5} /><div><div className="stat-mini-value" style={{ color: "var(--success)" }}>{doneTasks.length}</div><div className="stat-mini-label">Done</div></div></div>
-          <div className="stat-mini"><Timer size={16} color="var(--warning)" strokeWidth={2.5} /><div><div className="stat-mini-value" style={{ color: "var(--warning)" }}>{pomoCount}</div><div className="stat-mini-label">Pomos</div></div></div>
-          <div className="stat-mini"><Star size={16} color="var(--accent)" strokeWidth={2.5} /><div><div className="stat-mini-value" style={{ color: "var(--accent)" }}>{availablePoints}</div><div className="stat-mini-label">Points</div></div></div>
-        </div>
-      )}
 
       {/* Task Lists */}
       {activeTasks.length > 0 && (

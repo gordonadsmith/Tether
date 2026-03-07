@@ -28,14 +28,14 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);-we
 
 /* ── Shared ── */
 .section-title{font-size:17px;font-weight:700;margin:20px 0 12px;letter-spacing:-.3px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow);transition:all .2s}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow);transition:box-shadow .2s ease}
 .card:hover{box-shadow:var(--shadow-lg)}
 .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:3px}
 .category-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 
 /* ── Tasks ── */
 .task-card{display:flex;gap:12px;align-items:flex-start}
-.task-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);cursor:pointer;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:all .2s;background:none;color:white}
+.task-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);cursor:pointer;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:background .2s ease,border-color .2s ease,color .2s ease;background:none;color:white}
 .task-check:hover{border-color:var(--success);background:var(--success-bg)}
 .task-check.done{background:var(--success);border-color:var(--success)}
 .task-check.done:hover{background:var(--warning);border-color:var(--warning)}
@@ -49,7 +49,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);-we
 /* ── Subtasks ── */
 .subtask-area{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
 .subtask-item{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;color:var(--text-2)}
-.subtask-check{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border);cursor:pointer;background:none;display:flex;align-items:center;justify-content:center;color:white;flex-shrink:0;transition:all .15s}
+.subtask-check{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border);cursor:pointer;background:none;display:flex;align-items:center;justify-content:center;color:white;flex-shrink:0;transition:background .15s ease,border-color .15s ease,color .15s ease}
 .subtask-check.done{background:var(--success);border-color:var(--success)}
 .subtask-input-row{display:flex;gap:6px;margin-top:6px}
 .expand-btn{background:none;border:none;color:var(--accent);font-size:12px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;padding:2px 0;display:inline-flex;align-items:center;gap:4px}
@@ -99,7 +99,7 @@ select{font-family:'DM Sans',sans-serif;font-size:14px;border:1.5px solid var(--
 .focus-task-card{background:var(--accent-bg);border:1.5px solid var(--accent);border-radius:var(--radius);padding:14px;margin-bottom:16px;text-align:center}
 .focus-task-label{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;justify-content:center;gap:5px}
 .focus-task-name{font-size:16px;font-weight:700;margin-top:4px}
-.focus-complete-btn{flex:1;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;border:2px solid var(--success);border-radius:var(--radius-sm);padding:12px 16px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--success-bg);color:var(--success)}
+.focus-complete-btn{flex:1;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;border:2px solid var(--success);border-radius:var(--radius-sm);padding:12px 16px;cursor:pointer;transition:background .2s ease,color .2s ease,border-color .2s ease;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--success-bg);color:var(--success)}
 .focus-complete-btn:hover{background:var(--success);color:white;transform:translateY(-1px);box-shadow:0 4px 12px rgba(13,148,136,.2)}
 .focus-steps-section{margin-top:24px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
 .focus-steps-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -191,6 +191,227 @@ select{font-family:'DM Sans',sans-serif;font-size:14px;border:1.5px solid var(--
 
 @media(min-width:768px){.app{border-left:1px solid var(--border);border-right:1px solid var(--border)}}
 
+/* ── Daily Progress Ring ── */
+.daily-ring-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 16px 14px;margin-bottom:16px;box-shadow:var(--shadow)
+}
+.daily-ring-layout{display:flex;align-items:center;gap:16px}
+.daily-ring-svg-wrap{position:relative;flex-shrink:0;width:160px;height:160px}
+.daily-ring-center{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center
+}
+.daily-ring-pct{font-size:28px;font-weight:800;letter-spacing:-1px;color:var(--text);line-height:1}
+.daily-ring-label{font-size:11px;color:var(--text-3);font-weight:500;margin-top:2px}
+.daily-ring-arc{
+  transition:stroke-dashoffset 0.8s cubic-bezier(0.34,1.56,0.64,1);
+}
+.daily-ring-details{flex:1;min-width:0}
+.daily-ring-legend{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.ring-legend-item{display:flex;align-items:center;gap:6px;font-size:12px}
+.ring-legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ring-legend-text{color:var(--text-2);font-weight:500;flex:1}
+.ring-legend-value{font-weight:700;font-size:13px;color:var(--text);font-family:'JetBrains Mono',monospace}
+
+.daily-streak-box{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;
+  background:linear-gradient(135deg,var(--accent-bg),#E0F2FE);
+  border-radius:10px;border:1px solid rgba(12,140,233,0.1)
+}
+.daily-streak-flame{flex-shrink:0;display:flex;align-items:center}
+.daily-streak-count{font-size:13px;font-weight:700;color:var(--text);line-height:1.2}
+.daily-streak-sub{font-size:10px;color:var(--text-2);font-weight:400;margin-top:1px}
+.daily-streak-best{
+  margin-left:auto;flex-shrink:0;display:flex;align-items:center;gap:3px;
+  font-size:11px;font-weight:700;color:var(--warning);
+  background:var(--warning-bg);padding:2px 8px;border-radius:8px
+}
+
+.daily-ring-motivation{
+  text-align:center;font-size:12px;font-weight:500;color:var(--text-2);
+  margin-top:10px;padding-top:10px;border-top:1px solid var(--border)
+}
+
+/* ── "Just 5 Minutes" Button ── */
+.just5-btn{
+  width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;
+  background:linear-gradient(135deg,#EDFCF9,#E0FAF5);
+  border:1.5px solid rgba(13,148,136,0.2);border-radius:var(--radius);
+  cursor:pointer;transition:all .2s;margin-bottom:16px;
+  font-family:'DM Sans',sans-serif;text-align:left;color:var(--text)
+}
+.just5-btn:hover{
+  border-color:var(--success);box-shadow:0 4px 16px rgba(13,148,136,0.1);
+  transform:translateY(-1px)
+}
+.just5-icon{
+  width:40px;height:40px;border-radius:12px;background:var(--success);
+  display:flex;align-items:center;justify-content:center;color:white;flex-shrink:0
+}
+.just5-title{font-size:14px;font-weight:700;color:var(--success)}
+.just5-desc{font-size:11px;color:var(--text-2);margin-top:1px}
+.just5-task{font-size:11px;color:var(--text-3);margin-top:3px;font-style:italic}
+
+/* ── 5-Min Completion Modal ── */
+.fivemin-modal{
+  background:var(--surface);border-radius:24px 24px 0 0;padding:32px 24px 28px;
+  width:100%;max-width:480px;text-align:center;animation:slideUp .3s cubic-bezier(0.34,1.2,0.64,1)
+}
+.fivemin-celebration{
+  display:flex;justify-content:center;margin-bottom:16px
+}
+.fivemin-sparkle{
+  width:64px;height:64px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent-bg),#E0F2FE);
+  display:flex;align-items:center;justify-content:center;
+  color:var(--accent);animation:fiveMinPop .5s cubic-bezier(0.34,1.56,0.64,1)
+}
+@keyframes fiveMinPop{
+  0%{transform:scale(0) rotate(-20deg);opacity:0}
+  60%{transform:scale(1.2) rotate(5deg);opacity:1}
+  100%{transform:scale(1) rotate(0deg);opacity:1}
+}
+.fivemin-title{
+  font-size:22px;font-weight:800;letter-spacing:-.5px;color:var(--text);margin-bottom:6px
+}
+.fivemin-message{
+  font-size:14px;color:var(--text-2);line-height:1.5;margin-bottom:24px;
+  max-width:300px;margin-left:auto;margin-right:auto
+}
+.fivemin-continue{
+  width:100%;padding:14px 20px;border-radius:var(--radius-sm);border:none;
+  background:var(--accent);color:white;font-family:'DM Sans',sans-serif;
+  font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;gap:8px;transition:all .2s;margin-bottom:10px
+}
+.fivemin-continue:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.fivemin-done{
+  width:100%;padding:10px 20px;border-radius:var(--radius-sm);
+  border:1.5px solid var(--border);background:transparent;color:var(--text-2);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .2s
+}
+.fivemin-done:hover{border-color:var(--text-3);color:var(--text)}
+
+/* ── Morning Welcome Overlay ── */
+.morning-overlay{
+  position:fixed;inset:0;z-index:300;
+  background:linear-gradient(170deg,#EBF5FF 0%,#E0F2FE 25%,#F5F9FD 50%,#E8FAFE 75%,#EDFCF9 100%);
+  display:flex;align-items:center;justify-content:center;
+  animation:morningFadeIn .6s ease-out
+}
+@keyframes morningFadeIn{
+  from{opacity:0} to{opacity:1}
+}
+.morning-content{
+  width:100%;max-width:420px;padding:24px 28px;text-align:center;
+  position:relative;overflow:hidden;
+  animation:morningSlideUp .7s cubic-bezier(0.34,1.2,0.64,1)
+}
+@keyframes morningSlideUp{
+  from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)}
+}
+.morning-wave{
+  position:fixed;bottom:0;left:0;right:0;height:60px;color:var(--accent);pointer-events:none
+}
+.morning-wave-1{opacity:.04;animation:morningWaveDrift 8s ease-in-out infinite alternate}
+.morning-wave-2{opacity:.03;animation:morningWaveDrift 10s ease-in-out infinite alternate-reverse;height:50px}
+@keyframes morningWaveDrift{
+  from{transform:translateX(-10px)} to{transform:translateX(10px)}
+}
+
+.morning-spacer{height:20px}
+
+.morning-icon-wrap{display:flex;justify-content:center;margin-bottom:20px}
+.morning-icon{
+  width:64px;height:64px;border-radius:50%;
+  background:linear-gradient(135deg,rgba(12,140,233,.08),rgba(6,165,180,.08));
+  display:flex;align-items:center;justify-content:center;color:var(--accent);
+  animation:morningIconFloat 3s ease-in-out infinite alternate
+}
+@keyframes morningIconFloat{
+  from{transform:translateY(0)} to{transform:translateY(-6px)}
+}
+
+.morning-greeting{
+  font-family:'DM Sans',sans-serif;font-size:28px;font-weight:800;
+  letter-spacing:-.8px;color:var(--text);margin-bottom:8px;line-height:1.1
+}
+.morning-encourage{
+  font-size:14px;color:var(--text-2);line-height:1.5;margin-bottom:16px;
+  max-width:320px;margin-left:auto;margin-right:auto
+}
+
+.morning-streak-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 14px;border-radius:20px;
+  background:var(--accent-bg);color:var(--accent);
+  font-size:13px;font-weight:600;margin-bottom:16px
+}
+
+.morning-carryover{
+  font-size:13px;color:var(--text-3);line-height:1.5;margin-bottom:28px;
+  max-width:300px;margin-left:auto;margin-right:auto
+}
+
+.morning-actions{
+  display:flex;flex-direction:column;gap:10px;margin-bottom:24px;
+  max-width:360px;margin-left:auto;margin-right:auto
+}
+.morning-btn-primary{
+  display:flex;align-items:center;gap:12px;padding:16px 18px;
+  background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
+  cursor:pointer;font-family:'DM Sans',sans-serif;text-align:left;
+  color:var(--text);transition:all .2s;box-shadow:var(--shadow)
+}
+.morning-btn-primary:hover{
+  border-color:var(--accent);box-shadow:var(--shadow-lg);transform:translateY(-2px)
+}
+.morning-btn-title{font-size:14px;font-weight:700;color:var(--accent)}
+.morning-btn-desc{font-size:11px;color:var(--text-2);margin-top:2px}
+
+.morning-btn-skip{
+  background:none;border:none;padding:10px;cursor:pointer;
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;
+  color:var(--text-3);transition:color .2s
+}
+.morning-btn-skip:hover{color:var(--text-2)}
+
+.morning-footer{
+  font-size:11px;color:var(--text-3);font-style:italic;opacity:.7
+}
+
+/* ── Post Brain Dump Completion Modal ── */
+.dump-done-modal{
+  background:var(--surface);border-radius:24px 24px 0 0;padding:32px 24px 28px;
+  width:100%;max-width:480px;text-align:center;animation:slideUp .3s cubic-bezier(0.34,1.2,0.64,1)
+}
+.dump-done-icon{
+  display:flex;justify-content:center;margin-bottom:14px;
+  color:var(--success);animation:fiveMinPop .5s cubic-bezier(0.34,1.56,0.64,1)
+}
+.dump-done-title{
+  font-size:20px;font-weight:800;letter-spacing:-.4px;color:var(--text);margin-bottom:6px
+}
+.dump-done-message{
+  font-size:13px;color:var(--text-2);line-height:1.6;margin-bottom:24px;
+  max-width:300px;margin-left:auto;margin-right:auto
+}
+.dump-done-focus{
+  width:100%;padding:14px 18px;border-radius:var(--radius-sm);border:none;
+  background:var(--accent);color:white;font-family:'DM Sans',sans-serif;
+  font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;
+  gap:10px;transition:all .2s;margin-bottom:10px
+}
+.dump-done-focus:hover{background:var(--accent-hover);transform:translateY(-1px)}
+.dump-done-skip{
+  width:100%;padding:10px 20px;border-radius:var(--radius-sm);
+  border:none;background:transparent;color:var(--text-3);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;
+  transition:color .2s
+}
+.dump-done-skip:hover{color:var(--text-2)}
+
 /* ── Google Calendar Integration ── */
 .gcal-connect-btn{
   width:100%;display:flex;align-items:center;gap:12px;padding:14px 16px;
@@ -233,4 +454,149 @@ select{font-family:'DM Sans',sans-serif;font-size:14px;border:1.5px solid var(--
 
 @keyframes gcalSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .gcal-spin{animation:gcalSpin 1s linear infinite}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MICRO-ANIMATIONS — gentle dopamine hits
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Subtask / Step check bounce ──
+   Checkbox scales up with a soft overshoot, text sweeps to strikethrough */
+
+@keyframes checkBounce {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.35); }
+  55%  { transform: scale(0.9); }
+  70%  { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes checkFadeIn {
+  0%   { opacity: 0; transform: scale(0.3) rotate(-45deg); }
+  50%  { opacity: 1; transform: scale(1.15) rotate(0deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.subtask-check.anim-pop {
+  animation: checkBounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.subtask-check.anim-pop svg {
+  animation: checkFadeIn 0.3s ease-out;
+}
+
+@keyframes strikeReveal {
+  from { text-decoration-color: transparent; }
+  to   { text-decoration-color: currentColor; }
+}
+
+.subtask-text-done {
+  text-decoration: line-through;
+  opacity: 0.5;
+  animation: strikeReveal 0.4s ease-out;
+  transition: opacity 0.3s ease;
+}
+
+/* ── 2. Task complete — card celebrates ──
+   The whole card does a scale bump + green border glow.
+   The checkbox gets a satisfying pop with a ripple ring. */
+
+@keyframes taskCardCelebrate {
+  0%   { transform: scale(1); border-color: var(--border); box-shadow: var(--shadow); }
+  15%  { transform: scale(1.02); border-color: var(--success); box-shadow: 0 0 0 4px rgba(13,148,136,0.15), 0 4px 18px rgba(13,148,136,0.1); }
+  40%  { transform: scale(0.99); }
+  60%  { transform: scale(1.005); border-color: var(--success); box-shadow: 0 0 0 2px rgba(13,148,136,0.08); }
+  100% { transform: scale(1); border-color: var(--border); box-shadow: var(--shadow); }
+}
+
+@keyframes taskCheckPop {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(13,148,136,0.5); }
+  30%  { transform: scale(1.4); box-shadow: 0 0 0 6px rgba(13,148,136,0.15); }
+  50%  { transform: scale(0.9); box-shadow: 0 0 0 10px rgba(13,148,136,0); }
+  70%  { transform: scale(1.1); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes taskCheckDraw {
+  0%   { transform: scale(0) rotate(-45deg); opacity: 0; }
+  50%  { transform: scale(1.3) rotate(5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.card.anim-glow {
+  animation: taskCardCelebrate 0.7s cubic-bezier(0.34, 1.2, 0.64, 1) !important;
+}
+
+.task-check.anim-complete {
+  animation: taskCheckPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.task-check.anim-complete svg {
+  animation: taskCheckDraw 0.35s 0.1s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* ── 3. Points earned — pill bounce + number pop ──
+   The points pill in the header does a satisfying little jump */
+
+@keyframes pointsBounce {
+  0%   { transform: scale(1); }
+  20%  { transform: scale(1.15) translateY(-2px); }
+  40%  { transform: scale(0.95); }
+  60%  { transform: scale(1.08) translateY(-1px); }
+  80%  { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pointsShine {
+  0%   { background-position: -100% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.pill-points.anim-earned {
+  animation: pointsBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pill-points.anim-earned::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: pointsShine 0.6s ease-out;
+  pointer-events: none;
+}
+
+.pill-points { position: relative; overflow: hidden; }
+
+/* ── 4. Focus complete — celebratory button pulse ── */
+
+@keyframes completePulse {
+  0%   { box-shadow: 0 0 0 0 rgba(13,148,136,0.3); }
+  50%  { box-shadow: 0 0 0 10px rgba(13,148,136,0); }
+  100% { box-shadow: 0 0 0 0 rgba(13,148,136,0); }
+}
+
+.focus-complete-btn.anim-done {
+  animation: completePulse 0.6s ease-out, pointsBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  background: var(--success);
+  color: white;
+}
+
+/* ── Smooth transitions for interactive elements ── */
+/* IMPORTANT: only transition specific properties, NOT transform or box-shadow
+   — those are controlled by the animations and must not be overridden */
+.task-check { transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.subtask-check { transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.progress-bar-fill { transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* Whole-row flash when a step is checked */
+@keyframes rowFlash {
+  0%   { background: transparent; }
+  25%  { background: rgba(13,148,136,0.08); }
+  100% { background: transparent; }
+}
+.subtask-item.anim-row-flash {
+  animation: rowFlash 0.5s ease-out;
+  border-radius: 6px;
+}
 `;

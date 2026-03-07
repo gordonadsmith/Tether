@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useRef } from "react";
 import { Check, Plus, Star, ChevronDown, ChevronRight, Clock, CalendarDays } from "lucide-react";
 import type { Task } from "../types";
 import { CATEGORIES, PRI } from "../constants";
@@ -22,10 +22,58 @@ export const TaskCard = ({
   const [expanded, setExpanded] = useState(false);
   const [stepText, setStepText] = useState("");
 
+  // Animation state
+  const [cardGlow, setCardGlow] = useState(false);
+  const [checkAnim, setCheckAnim] = useState(false);
+  const [animatingComplete, setAnimatingComplete] = useState(false);
+  const [animatedSubs, setAnimatedSubs] = useState<Set<string>>(new Set());
+  const [animatedSubRows, setAnimatedSubRows] = useState<Set<string>>(new Set());
+
   const cat = CATEGORIES[task.category] || CATEGORIES.work;
   const pri = PRI[task.priority];
   const isDone = task.status === "done";
   const subDone = task.subtasks.filter(s => s.done).length;
+
+  const handleComplete = useCallback(() => {
+    if (isDone) {
+      onUncomplete(task.id);
+      return;
+    }
+    // Play animations FIRST, then delay the actual completion
+    // so the card stays mounted during the animation
+    setCheckAnim(true);
+    setCardGlow(true);
+    setAnimatingComplete(true);
+    setTimeout(() => {
+      onComplete(task.id);
+      setCheckAnim(false);
+      setCardGlow(false);
+      setAnimatingComplete(false);
+    }, 650);
+  }, [isDone, task.id, onComplete, onUncomplete]);
+
+  const handleToggleSub = useCallback((subId: string, wasDone: boolean) => {
+    if (!wasDone) {
+      // Step 1: Add animation classes FIRST (this render frame)
+      setAnimatedSubs(prev => new Set(prev).add(subId));
+      setAnimatedSubRows(prev => new Set(prev).add(subId));
+
+      // Step 2: Toggle the actual data on the NEXT frame
+      // so the browser paints the animation start state first
+      requestAnimationFrame(() => {
+        onToggleSubtask(task.id, subId);
+      });
+
+      // Step 3: Clean up animation classes
+      setTimeout(() => {
+        setAnimatedSubs(prev => { const n = new Set(prev); n.delete(subId); return n; });
+        setAnimatedSubRows(prev => { const n = new Set(prev); n.delete(subId); return n; });
+      }, 500);
+    } else {
+      // Unchecking — no animation needed
+      onToggleSubtask(task.id, subId);
+    }
+  }, [task.id, onToggleSubtask]);
 
   const handleAddStep = () => {
     if (!stepText.trim()) return;
@@ -34,20 +82,20 @@ export const TaskCard = ({
   };
 
   return (
-    <div className="card">
+    <div className={`card ${cardGlow ? "anim-glow" : ""}`}>
       <div className="task-card">
         <button
-          className={`task-check ${isDone ? "done" : ""}`}
-          onClick={() => isDone ? onUncomplete(task.id) : onComplete(task.id)}
+          className={`task-check ${isDone || animatingComplete ? "done" : ""} ${checkAnim ? "anim-complete" : ""}`}
+          onClick={handleComplete}
           title={isDone ? "Undo — move back to active" : "Mark complete"}
         >
-          {isDone && <Check size={12} strokeWidth={3} />}
+          {(isDone || animatingComplete) && <Check size={12} strokeWidth={3} />}
         </button>
 
         <div className="task-content">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
             <div className={`task-text ${isDone ? "done" : ""}`}>{task.text}</div>
-            {!isDone && (
+            {!isDone && !animatingComplete && (
               <button
                 className="sched-btn-inline"
                 title={isScheduled ? "Already scheduled" : "Add to schedule"}
@@ -89,14 +137,24 @@ export const TaskCard = ({
 
           {expanded && (
             <div className="subtask-area">
-              {task.subtasks.map(sub => (
-                <div className="subtask-item" key={sub.id}>
-                  <button className={`subtask-check ${sub.done ? "done" : ""}`} onClick={() => onToggleSubtask(task.id, sub.id)}>
-                    {sub.done && <Check size={10} strokeWidth={3} />}
-                  </button>
-                  <span style={sub.done ? { textDecoration: "line-through", opacity: 0.5 } : {}}>{sub.text}</span>
-                </div>
-              ))}
+              {task.subtasks.map(sub => {
+                const isPopping = animatedSubs.has(sub.id);
+                const isRowLit = animatedSubRows.has(sub.id);
+                return (
+                  <div
+                    className={`subtask-item ${isRowLit ? "anim-row-flash" : ""}`}
+                    key={sub.id}
+                  >
+                    <button
+                      className={`subtask-check ${sub.done ? "done" : ""} ${isPopping ? "anim-pop" : ""}`}
+                      onClick={() => handleToggleSub(sub.id, sub.done)}
+                    >
+                      {sub.done && <Check size={10} strokeWidth={3} />}
+                    </button>
+                    <span className={sub.done && !isPopping ? "subtask-text-done" : ""}>{sub.text}</span>
+                  </div>
+                );
+              })}
               <div className="subtask-input-row">
                 <input
                   placeholder="Add a step..."
